@@ -16,7 +16,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: ${{ github.run_id }}
         ports:
           - 5432:5432
         options: >-
@@ -47,7 +47,7 @@ jobs:
       - name: Análise
         if: steps.seg.outputs.ok == 'true'
         env:
-          LOJA_TESTES_DB: Host=localhost;Port=5432;Username=postgres;Password=postgres
+          LOJA_TESTES_DB: Host=localhost;Port=5432;Username=postgres;Password=${{ github.run_id }}
           ORG: ${{ vars.SONAR_ORGANIZATION || 'amsolucoes' }}
           CHAVE: ${{ vars.SONAR_PROJECT_KEY || 'Amsolucoes_lojamvp-backend' }}
         run: |
