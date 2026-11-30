@@ -1,0 +1,63 @@
+name: SonarCloud
+
+# Só roda quando o segredo SONAR_TOKEN existe (PRs de forks e repositórios sem SonarCloud configurado ficam de fora).
+# O portão de qualidade deve olhar só o código novo (New Code) — isso se configura no SonarCloud, não aqui.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  sonar:
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Verifica o segredo
+        id: seg
+        run: echo "ok=${{ env.SONAR_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.seg.outputs.ok == 'true'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        if: steps.seg.outputs.ok == 'true'
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v4
+        if: steps.seg.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Instala o scanner
+        if: steps.seg.outputs.ok == 'true'
+        run: dotnet tool install --global dotnet-sonarscanner
+      - name: Análise
+        if: steps.seg.outputs.ok == 'true'
+        env:
+          LOJA_TESTES_DB: Host=localhost;Port=5432;Username=postgres;Password=postgres
+          ORG: ${{ vars.SONAR_ORGANIZATION || 'amsolucoes' }}
+          CHAVE: ${{ vars.SONAR_PROJECT_KEY || 'Amsolucoes_lojamvp-backend' }}
+        run: |
+          dotnet sonarscanner begin \
+            /k:"$CHAVE" /o:"$ORG" /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" \
+            /d:sonar.exclusions="**/Migrations/**,tests/**" \
+            /d:sonar.coverage.exclusions="**/Migrations/**,**/Program.cs"
+          dotnet build LojaApi.sln --nologo
+          dotnet test tests/LojaApi.Tests --no-build --nologo \
+            --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+          dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
