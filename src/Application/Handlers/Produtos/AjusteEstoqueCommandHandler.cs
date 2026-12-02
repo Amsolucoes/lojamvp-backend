@@ -14,6 +14,9 @@ public class AjusteEstoqueCommandHandler(IProdutosRepository repositorio) : ICom
         if (produto is null || (lojaId.HasValue && produto.LojaId != lojaId))
             return Resultado.NaoEncontrado("Produto não encontrado.");
 
+        if (KitsRegras.EhKit(produto.TipoVenda))
+            return Resultado.Invalido("O kit não tem estoque próprio: ajuste o estoque dos itens que o compõem.");
+
         var erroTipo = ProdutosRegras.ValidarMovimento(req.Tipo, req.Quantidade);
         if (erroTipo is not null) return Resultado.Invalido(erroTipo);
 

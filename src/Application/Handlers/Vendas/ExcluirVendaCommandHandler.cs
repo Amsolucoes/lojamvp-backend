@@ -1,5 +1,6 @@
 using LojaApi.Application.Carteira;
 using LojaApi.Domain.Bonificacoes;
+using LojaApi.Domain.Produtos;
 using LojaApi.Domain.Vendas;
 using LojaApi.Models;
 using LojaApi.Shared.Application;
@@ -42,9 +43,32 @@ public class ExcluirVendaCommandHandler(IVendasRepository repositorio, CarteiraS
         // pai. Por isso, pra produtos com grade, o estorno soma no total do
         // produto, mas não sabe em qual variação específica devolver.
         // Exceção: o brinde dado dentro da venda guarda a variação (a bonificação sabe o tamanho/cor), então o estoque volta para a variação certa.
+        // Kit: o que ele baixou foi guardado na venda (por item do kit), então devolve exatamente isso, mesmo que o kit tenha mudado depois
         var brindesPendentes = await repositorio.ListarBonificacoesDaVendaAsync(venda.Id);
+        var baixasDeKit = await repositorio.ListarBaixasDeKitDaVendaAsync(venda.Id);
         foreach (var item in venda.Itens.Where(i => i.ProdutoId.HasValue))
         {
+            var baixasDoItem = baixasDeKit.Where(b => b.ItemVendaId == item.Id).ToList();
+            if (baixasDoItem.Count > 0)
+            {
+                foreach (var baixa in baixasDoItem.Where(b => b.ProdutoId.HasValue))
+                {
+                    var componente = await repositorio.ObterProdutoAsync(baixa.ProdutoId!.Value, null);
+                    if (componente is null) continue;
+                    componente.Estoque += baixa.Quantidade;
+                    componente.AtualizadoEm = DateTime.UtcNow;
+                    repositorio.Adicionar(new MovimentoEstoque
+                    {
+                        ProdutoId = componente.Id,
+                        Tipo = "entrada",
+                        Quantidade = baixa.Quantidade,
+                        Observacao = KitsRegras.ObservacaoDoEstorno(venda.Id, item.NomeProduto, baixa.NomeProduto),
+                        LojaId = lojaId,
+                    });
+                }
+                continue;
+            }
+
             var produto = await repositorio.ObterProdutoAsync(item.ProdutoId!.Value, null);
             if (produto is null) continue;
 

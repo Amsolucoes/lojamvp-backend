@@ -24,6 +24,27 @@ public static class CenariosProdutos
         return r.Json.GetProperty("id").GetGuid();
     }
 
+    // ── Kit promocional ──
+
+    public static object ComponenteKit(Guid produto, decimal quantidade = 1m) => new { produtoId = produto, quantidade };
+
+    public static object CorpoKit(string nome = "Kit Promo", decimal venda = 100m, object[]? componentes = null, string? codigo = null, bool ativo = true, decimal estoque = 0m) => new
+    {
+        nome, descricao = (string?)null, categoria = "outro", precoCusto = 0m, precoVenda = venda, estoque, estoqueMinimo = 3m, codigoBarras = codigo, ativo,
+        tipoVenda = "kit", unidadeMedida = "un", marcaId = (Guid?)null, fornecedorId = (Guid?)null, componentes,
+    };
+
+    // Cria o kit pela API (cada componente: produto e quantidade por kit)
+    public static async Task<Guid> KitPelaApiAsync(this LojaTeste loja, string nome, decimal venda, params (Guid Produto, decimal Quantidade)[] componentes)
+    {
+        var r = await loja.Painel.Post(Rota, CorpoKit(nome, venda, componentes.Select(c => ComponenteKit(c.Produto, c.Quantidade)).ToArray()));
+        r.DeveSerSucesso();
+        return r.Json.GetProperty("id").GetGuid();
+    }
+
+    public static Task<List<KitItem>> ComponentesDoKitNoBancoAsync(this ApiFixture api, Guid kit) =>
+        api.NoBancoAsync(db => db.KitItens.AsNoTracking().Where(k => k.KitId == kit).OrderBy(k => k.Ordem).ToListAsync());
+
     public static object CorpoVariacao(string? tamanho = "M", string? cor = "Azul", string? outro = null, string? codigo = null, int estoque = 0, int minimo = 1) =>
         new { tamanho, cor, outroCampo = outro, codigoBarras = codigo, estoque, estoqueMinimo = minimo };
 

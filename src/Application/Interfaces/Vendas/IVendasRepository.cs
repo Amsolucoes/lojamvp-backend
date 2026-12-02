@@ -23,6 +23,9 @@ public interface IVendasRepository
     void Adicionar(MovimentoEstoque movimento);
     void Adicionar(Bonificacao bonificacao);
     Task<List<Bonificacao>> ListarBonificacoesDaVendaAsync(Guid vendaId);
+    Task<List<KitItem>> ListarComponentesDoKitAsync(Guid kitId);                                    // na ordem do kit, com o produto de cada item (rastreado)
+    void Adicionar(ItemVendaKitComponente baixa);
+    Task<List<ItemVendaKitComponente>> ListarBaixasDeKitDaVendaAsync(Guid vendaId);                 // o que cada kit da venda tirou do estoque
     void Adicionar(ComissaoFuncionario comissao);
     void Remover(Venda venda);
     void Remover(ComissaoFuncionario comissao);
