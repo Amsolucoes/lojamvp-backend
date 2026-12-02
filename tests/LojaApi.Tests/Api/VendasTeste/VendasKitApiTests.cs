@@ -232,4 +232,18 @@ public class VendasKitApiTests(ApiFixture api)
         Assert.Equal((400, $"Produto {kit} não encontrado."), r);
         Assert.Equal(5m, await EstoqueAsync(a));
     }
+
+    [FatoIntegracao]
+    public async Task Ranking_calcula_o_lucro_do_kit_com_o_custo_dos_itens()
+    {
+        var loja = await NovaAsync();
+        var a = await api.ProdutoAsync(loja.Id, "A", estoque: 10m, preco: 30m, custo: 4m);
+        var b = await api.ProdutoAsync(loja.Id, "B", estoque: 10m, preco: 60m, custo: 10m);
+        var kit = await loja.KitPelaApiAsync("Kit", 70m, (a, 2m), (b, 1m));         // custo 18
+        await loja.VenderAsync([CenariosVendas.ItemProduto(kit, 2, 70m)]);
+
+        var ranking = (await loja.Painel.Get("/api/relatorios/produtos-ranking")).Json.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == kit);
+
+        Assert.Equal((2m, 140m, 104m), (Num(ranking, "qtdVendida"), Num(ranking, "receita"), Num(ranking, "lucroEstimado")));   // 140 − 2×18
+    }
 }

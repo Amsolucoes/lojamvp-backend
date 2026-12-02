@@ -72,6 +72,8 @@ public class AtualizarProdutoCommandHandler(IProdutosRepository repositorio) : I
         produto.FornecedorId = req.FornecedorId;
         produto.AtualizadoEm = DateTime.UtcNow;
 
+        if (!ehKit) await RecalcularCustoDosKitsAsync(repositorio, [id]);   // se este produto é item de kits, o custo deles acompanha
+
         await repositorio.SalvarAsync();
 
         var atualizado = await repositorio.ObterProdutoCompletoAsync(produto.Id);

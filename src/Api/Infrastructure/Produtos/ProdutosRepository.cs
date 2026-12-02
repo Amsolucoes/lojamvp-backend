@@ -96,6 +96,13 @@ public class ProdutosRepository(AppDbContext db) : IProdutosRepository
         return [.. achados];
     }
 
+    public Task<List<Produto>> ListarKitsComOsItensAsync(IEnumerable<Guid> produtoIds)
+    {
+        var lista = produtoIds.ToList();
+        return db.Produtos.Include(p => p.Componentes).ThenInclude(k => k.Componente)
+            .Where(p => p.Componentes.Any(k => lista.Contains(k.ComponenteId))).AsSplitQuery().ToListAsync();
+    }
+
     public void Adicionar(KitItem item) => db.KitItens.Add(item);
 
     public void Remover(IEnumerable<KitItem> itens) => db.KitItens.RemoveRange(itens);

@@ -406,4 +406,61 @@ public class ProdutosKitApiTests(ApiFixture api)
 
         Assert.Equal((200, 2, 0), (r.Codigo, r.Json.GetProperty("atualizados").GetInt32(), r.Json.GetProperty("ignorados").GetInt32()));
     }
+
+    [FatoIntegracao]
+    public async Task Custo_do_kit_acompanha_a_edicao_do_custo_de_um_item()
+    {
+        var loja = await NovaAsync();
+        var a = await loja.ProdutoPelaApiAsync("A", estoque: 5m, custo: 4m, venda: 10m);
+        var b = await loja.ProdutoPelaApiAsync("B", estoque: 5m, custo: 3m, venda: 20m);
+        var kit = await loja.KitPelaApiAsync("Combo", 25m, (a, 2m), (b, 1m));
+        Assert.Equal(11m, (await api.ProdutoDaLojaNoBancoAsync(kit)).PrecoCusto);
+
+        (await loja.Painel.Put($"{Rota}/{a}", CorpoProduto("A", custo: 6m, venda: 10m, estoque: 5m))).DeveSerSucesso();
+
+        Assert.Equal(15m, (await api.ProdutoDaLojaNoBancoAsync(kit)).PrecoCusto);         // 2×6 + 3
+        Assert.Equal(15m, Num((await loja.Painel.Get($"{Rota}/{kit}")).Json, "precoCusto"));
+    }
+
+    [FatoIntegracao]
+    public async Task Precos_em_lote_recalculam_o_custo_do_kit_e_nao_deixam_editar_o_custo_do_proprio_kit()
+    {
+        var loja = await NovaAsync();
+        var a = await loja.ProdutoPelaApiAsync("A", estoque: 5m, custo: 4m, venda: 10m);
+        var b = await loja.ProdutoPelaApiAsync("B", estoque: 5m, custo: 3m, venda: 20m);
+        var kit = await loja.KitPelaApiAsync("Combo", 25m, (a, 1m), (b, 1m));
+
+        var r = await loja.Painel.Put($"{Rota}/precos-em-lote", new { produtos = new object[]
+        {
+            new { id = a, precoCusto = 10m, precoVenda = 12m },
+            new { id = kit, precoCusto = 999m, precoVenda = 30m },       // o custo do kit vem dos itens; o preço dele pode mudar
+        } });
+
+        Assert.Equal(200, r.Codigo);
+        var k = await api.ProdutoDaLojaNoBancoAsync(kit);
+        Assert.Equal((13m, 30m), (k.PrecoCusto, k.PrecoVenda));                            // 10 + 3
+        Assert.Equal((10m, 12m), ((await api.ProdutoDaLojaNoBancoAsync(a)).PrecoCusto, (await api.ProdutoDaLojaNoBancoAsync(a)).PrecoVenda));
+
+        // só o kit no lote: o custo enviado é ignorado (continua a soma dos itens) e o preço muda
+        (await loja.Painel.Put($"{Rota}/precos-em-lote", new { produtos = new object[] { new { id = kit, precoCusto = 999m, precoVenda = 35m } } })).DeveSerSucesso();
+        var depois = await api.ProdutoDaLojaNoBancoAsync(kit);
+        Assert.Equal((13m, 35m), (depois.PrecoCusto, depois.PrecoVenda));
+    }
+
+    [FatoIntegracao]
+    public async Task Ordem_de_servico_nao_aceita_kit_como_peca()
+    {
+        var loja = await NovaAsync();
+        var cliente = await loja.ClienteIdAsync("Cliente");
+        var a = await loja.ProdutoPelaApiAsync("A", estoque: 5m);
+        var b = await loja.ProdutoPelaApiAsync("B", estoque: 5m);
+        var kit = await loja.KitPelaApiAsync("Combo", 100m, (a, 1m), (b, 1m));
+        var existente = await loja.OrcamentoAsync(cliente, [CenariosOrdemServico.Peca(a)]);
+
+        var criar = await Erro(loja.Painel.Post($"{CenariosOrdemServico.Rota}/orcamentos", CenariosOrdemServico.CorpoOrcamento(cliente, [CenariosOrdemServico.Peca(kit, "Combo")])));
+        var editar = await Erro(loja.Painel.Put($"{CenariosOrdemServico.Rota}/orcamentos/{existente}", CenariosOrdemServico.CorpoOrcamento(cliente, [CenariosOrdemServico.Peca(kit, "Combo")])));
+
+        const string msg = "Kit não pode ser usado como peça: lance as peças do kit separadamente.";
+        Assert.Equal(((400, msg), (400, msg)), (criar, editar));
+    }
 }

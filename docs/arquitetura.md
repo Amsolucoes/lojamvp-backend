@@ -212,3 +212,11 @@ O `HasData` do `AppDbContext` usa `DateTime.UtcNow` e hash de senha aleatório; 
 "alterações pendentes no modelo". Isso já era assim antes da modularização e não afeta o funcionamento (as
 migrations são aplicadas pelos arquivos). Vale corrigir com valores fixos antes de voltar a usar
 `dotnet ef migrations add`.
+
+## Kit promocional (módulo Produtos)
+Produto com `TipoVenda = "kit"` agrupa outros produtos com um preço fixo. Regras puras em `Domain/AggregatesModel/ProdutosAggregate/KitsRegras.cs`.
+- **Composição:** tabela `kit_itens` (kit, item, quantidade, ordem). Mínimo 2 linhas (o mesmo produto pode repetir), quantidade inteira, sem kit dentro de kit, sem o próprio kit, só produtos ativos, da mesma loja e sem variações (tamanho/cor).
+- **Sem estoque próprio:** `Produto.Estoque` do kit fica sempre 0. O estoque exibido é virtual (quantos kits dá para montar). Ajuste de estoque, variações, bonificação, troca, NF e peça de ordem de serviço recusam kit.
+- **Venda:** o kit vai no `ItemVenda` com o preço do kit; cada item dele é baixado (um `MovimentoEstoque` por produto). A demanda soma kits e itens avulsos do mesmo produto na venda. O que cada kit baixou fica em `itens_venda_kit_componentes`, e é isso que a exclusão da venda devolve (mesmo que o kit tenha mudado depois).
+- **Custo:** `PrecoCusto` do kit é a soma do custo dos itens, recalculada ao salvar o kit e quando o custo de um item muda (edição e preços em lote). Mudança de custo por NF ainda não recalcula os kits.
+- **Proteções:** item de kit não pode ser excluído (FK Restrict) nem inativado enquanto o kit estiver ativo; produto com variações ou já vendido não vira kit.

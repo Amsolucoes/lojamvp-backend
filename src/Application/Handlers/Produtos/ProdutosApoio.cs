@@ -44,6 +44,18 @@ public static class ProdutosApoio
         f.Endereco, f.Observacoes, f.Ativo, f.CriadoEm, qtdProdutos,
         f.Cep, f.Rua, f.Numero, f.Bairro, f.Cidade, f.Uf);
 
+    // O custo do kit é a soma do custo dos itens: quando o custo de um item muda, os kits que o usam são recalculados (na mesma gravação)
+    public static async Task RecalcularCustoDosKitsAsync(IProdutosRepository repositorio, IEnumerable<Guid> produtoIds)
+    {
+        foreach (var kit in await repositorio.ListarKitsComOsItensAsync(produtoIds))
+        {
+            var composicao = kit.Componentes.Select(k => new ComponenteDoKit(k.ComponenteId, k.Quantidade)).ToList();
+            var custos = kit.Componentes.GroupBy(k => k.ComponenteId).ToDictionary(g => g.Key, g => g.First().Componente.PrecoCusto);
+            kit.PrecoCusto = KitsRegras.CustoDoKit(composicao, id => custos[id]);
+            kit.AtualizadoEm = DateTime.UtcNow;
+        }
+    }
+
     // Confere os itens do kit (mínimo, quantidades, não ser o próprio kit/outro kit/produto com variação/inativo, ser da loja); devolve os produtos achados
     public static async Task<(string? Erro, Dictionary<Guid, Produto> Produtos)> ValidarComponentesDoKitAsync(
         IProdutosRepository repositorio, Guid? lojaId, Guid? kitId, IReadOnlyList<ComponenteDoKit> itens)
