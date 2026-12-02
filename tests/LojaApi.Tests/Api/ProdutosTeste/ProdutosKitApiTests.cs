@@ -393,4 +393,17 @@ public class ProdutosKitApiTests(ApiFixture api)
         var ativa = await loja.Painel.Put($"{Rota}/status-em-lote", new { ids = new[] { a }, ativo = true });
         Assert.Equal((1, 0), (ativa.Json.GetProperty("atualizados").GetInt32(), ativa.Json.GetProperty("ignorados").GetInt32()));
     }
+
+    [FatoIntegracao]
+    public async Task Ativar_em_lote_um_item_de_kit_ativo_nao_e_bloqueado()
+    {
+        var loja = await NovaAsync();
+        var a = await loja.ProdutoPelaApiAsync("A", estoque: 5m);
+        var b = await loja.ProdutoPelaApiAsync("B", estoque: 5m);
+        await loja.KitPelaApiAsync("Combo", 100m, (a, 1m), (b, 1m));
+
+        var r = await loja.Painel.Put($"{Rota}/status-em-lote", new { ids = new[] { a, b }, ativo = true });
+
+        Assert.Equal((200, 2, 0), (r.Codigo, r.Json.GetProperty("atualizados").GetInt32(), r.Json.GetProperty("ignorados").GetInt32()));
+    }
 }
