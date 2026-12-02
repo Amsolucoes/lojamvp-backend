@@ -19,8 +19,13 @@ public record ProdutoDto(
     Guid? MarcaId = null,
     string? NomeMarca = null,
     Guid? FornecedorId = null,
-    string? NomeFornecedor = null
+    string? NomeFornecedor = null,
+    List<ComponenteKitDto>? Componentes = null,       // só nos kits
+    decimal? SomaPrecosComponentes = null             // quanto custariam os itens do kit comprados separados
 );
+
+// Um item do kit, com o preço e o estoque atuais do produto
+public record ComponenteKitDto(Guid ProdutoId, string Nome, decimal Quantidade, decimal PrecoVenda, decimal Estoque);
 
 public record FornecedorDto(
     Guid Id, string Nome, string? CnpjCpf, string? Telefone,
