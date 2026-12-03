@@ -31,6 +31,10 @@ public class FaturasRepository(AppDbContext db) : IFaturasRepository
 
     public void Adicionar(FaturaCartao fatura) => db.FaturasCartao.Add(fatura);
 
+    public async Task<Dictionary<(int Ano, int Mes), string>> ListarStatusDasFaturasAsync(Guid cartaoId) =>
+        (await db.FaturasCartao.AsNoTracking().Where(f => f.CartaoCreditoId == cartaoId).Select(f => new { f.MesReferencia, f.Status }).ToListAsync())
+            .ToDictionary(f => (f.MesReferencia.Year, f.MesReferencia.Month), f => f.Status);
+
     public Task<List<AntecipadoDto>> ListarAntecipadosAsync(Guid faturaId) =>
         db.PagamentosAntecipadosFatura
             .Where(p => p.FaturaCartaoId == faturaId)
