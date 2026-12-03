@@ -61,7 +61,7 @@ public class FinanceiroFaturasApiTests(ApiFixture api)
         Assert.Equal(System.Text.Json.JsonValueKind.Null, r.Json.GetProperty("valorEntrada").ValueKind);
         var itens = r.Json.GetProperty("itens").EnumerateArray().ToList();
         Assert.Equal(["Antes", "No fechamento"], itens.Select(x => x.GetProperty("descricao").GetString()));
-        Assert.Equal(["id", "descricao", "valor", "dataCompra", "categoriaNome", "categoriaId", "modo", "observacao"], itens[0].EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["id", "descricao", "valor", "dataCompra", "categoriaNome", "categoriaId", "modo", "observacao", "ehJurosRotativo"], itens[0].EnumerateObject().Select(x => x.Name));
         var parcela = Assert.Single(r.Json.GetProperty("parcelasFinanciamento").EnumerateArray());
         Assert.Equal(["id", "descricao", "valor", "vencimento", "status", "numeroParcela", "totalParcelas", "contaBancariaId", "categoriaId", "observacao", "modo", "mesOrigemFatura", "anoOrigemFatura"],
             parcela.EnumerateObject().Select(x => x.Name));

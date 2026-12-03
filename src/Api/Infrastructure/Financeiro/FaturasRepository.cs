@@ -13,7 +13,7 @@ public class FaturasRepository(AppDbContext db) : IFaturasRepository
         db.LancamentosCartao
             .Where(l => l.CartaoCreditoId == cartaoId && l.DataCompra.Date >= inicio.Date && l.DataCompra.Date <= fim.Date)
             .OrderBy(l => l.DataCompra)
-            .Select(l => new FaturaItemDto(l.Id, l.Descricao, l.Valor, l.DataCompra, l.Categoria != null ? l.Categoria.Nome : null, l.CategoriaId, l.Modo, l.Observacao))
+            .Select(l => new FaturaItemDto(l.Id, l.Descricao, l.Valor, l.DataCompra, l.Categoria != null ? l.Categoria.Nome : null, l.CategoriaId, l.Modo, l.Observacao, l.EhJurosRotativo))
             .ToListAsync();
 
     public async Task<decimal> SomarComprasDoCicloAsync(Guid cartaoId, DateTime inicio, DateTime fim) =>

@@ -32,6 +32,18 @@ public class FinanceiroParcelarSaldoApiTests(ApiFixture api)
     }
 
     [FatoIntegracao]
+    public async Task A_fatura_marca_qual_item_e_o_saldo_rotativo()
+    {
+        var (loja, _, cartao, _) = await CenarioAsync();
+        await loja.CompraNoCartaoAsync(cartao, 30m, "2032-01-20", "Compra comum");
+
+        var itens = (await loja.Painel.Get(Fatura(cartao, mes: 2))).Json.GetProperty("itens").EnumerateArray().ToList();
+
+        Assert.Equal([true, false], itens.Select(i => i.GetProperty("ehJurosRotativo").GetBoolean()));
+        Assert.Equal(["Saldo rotativo (fatura Jan) + juros", "Compra comum"], itens.Select(i => i.GetProperty("descricao").GetString()));
+    }
+
+    [FatoIntegracao]
     public async Task Exige_login_e_qualquer_papel_da_loja_pode_parcelar()
     {
         var (loja, _, cartao, rotativo) = await CenarioAsync();
