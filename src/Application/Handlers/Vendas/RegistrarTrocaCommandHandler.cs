@@ -1,4 +1,3 @@
-using LojaApi.Domain.Produtos;
 using LojaApi.Domain.Vendas;
 using LojaApi.Models;
 using LojaApi.Shared.Application;
@@ -17,14 +16,6 @@ public class RegistrarTrocaCommandHandler(IVendasRepository repositorio) : IComm
 
         if (!req.Devolvidos.Any() || !req.Novos.Any())
             return Resultado.Invalido("A troca precisa de ao menos um produto devolvido e um novo.");
-
-        // Kit não tem estoque próprio: a troca é feita pelos itens dele
-        foreach (var item in req.Novos.Concat(req.Devolvidos.Where(d => d.VoltaEstoque)))
-        {
-            var produtoDaTroca = await repositorio.ObterProdutoAsync(item.ProdutoId, null);
-            if (produtoDaTroca is not null && KitsRegras.EhKit(produtoDaTroca.TipoVenda))
-                return Resultado.Invalido("Kit não pode ser trocado: faça a troca dos itens do kit.");
-        }
 
         // Os devolvidos não podem ser de outra loja (produto já excluído continua aceito, como antes)
         if (lojaId.HasValue)

@@ -21,7 +21,6 @@ public class RegistrarBonificacaoCommandHandler(IBonificacoesRepository bonifica
         var produto = await produtos.ObterProdutoAsync(req.ProdutoId);
         if (produto is null || produto.LojaId != lojaId) return Resultado.NaoEncontrado("Produto não encontrado.");
         if (!produto.Ativo) return Resultado.Invalido($"Produto '{produto.Nome}' está inativo.");
-        if (KitsRegras.EhKit(produto.TipoVenda)) return Resultado.Invalido("Bonificação não vale para kit.");
 
         var erroQuantidade = BonificacoesRegras.ValidarQuantidade(req.Quantidade, req.VariacaoId.HasValue);
         if (erroQuantidade is not null) return Resultado.Invalido(erroQuantidade);

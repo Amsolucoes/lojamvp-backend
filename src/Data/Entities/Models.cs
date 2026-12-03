@@ -83,45 +83,6 @@ public class Produto
     public ICollection<MovimentoEstoque> Movimentos { get; set; } = [];
     public ICollection<ItemVenda> ItensVenda { get; set; } = [];
     public ICollection<ProdutoVariacao> Variacoes { get; set; } = [];
-
-    // Quando TipoVenda = "kit": os produtos que compõem o kit (o kit não tem estoque próprio)
-    public ICollection<KitItem> Componentes { get; set; } = [];
-}
-
-// ── Item da composição de um kit: quantas unidades de um produto entram em cada kit ──
-public class KitItem
-{
-    public Guid Id { get; set; } = Guid.NewGuid();
-
-    public Guid KitId { get; set; }
-    public Produto Kit { get; set; } = null!;
-
-    public Guid ComponenteId { get; set; }
-    public Produto Componente { get; set; } = null!;
-
-    [Column(TypeName = "decimal(10,3)")]
-    public decimal Quantidade { get; set; }
-
-    // Posição na lista (o mesmo produto pode aparecer em duas linhas)
-    public int Ordem { get; set; }
-}
-
-// ── O que a venda de um kit baixou do estoque, por componente ──
-// Guardado na hora da venda: se a composição do kit mudar depois, excluir a venda ainda devolve exatamente o que saiu.
-public class ItemVendaKitComponente
-{
-    public Guid Id { get; set; } = Guid.NewGuid();
-
-    public Guid ItemVendaId { get; set; }
-    public ItemVenda ItemVenda { get; set; } = null!;
-
-    public Guid? ProdutoId { get; set; }     // vira nulo se o componente for excluído depois
-
-    [Required, MaxLength(150)]
-    public string NomeProduto { get; set; } = "";
-
-    [Column(TypeName = "decimal(10,3)")]
-    public decimal Quantidade { get; set; }  // total baixado (quantidade por kit × kits vendidos)
 }
 
 // ── Fornecedor ────────────────────────────────────────────────────

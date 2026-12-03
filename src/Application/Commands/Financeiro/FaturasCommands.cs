@@ -6,3 +6,4 @@ namespace LojaApi.Application.Financeiro;
 public record AdicionarAntecipadoFaturaCommand(Guid? LojaId, Guid CartaoId, int Ano, int Mes, AntecipadoFaturaRequest Req);
 public record ExcluirAntecipadoFaturaCommand(Guid? LojaId, Guid Id);
 public record PagarFaturaCommand(Guid? LojaId, Guid CartaoId, int Ano, int Mes, PagarFaturaRequest Req);
+public record ParcelarSaldoRotativoCommand(Guid? LojaId, Guid CompraId, ParcelarSaldoRotativoRequest Req);

@@ -10,12 +10,8 @@ public record SalvarProdutoRequest(
     string? CodigoBarras, bool Ativo,
     string TipoVenda, string UnidadeMedida,
     Guid? MarcaId = null,
-    Guid? FornecedorId = null,
-    List<ComponenteKitRequest>? Componentes = null   // só vale quando TipoVenda = "kit"
+    Guid? FornecedorId = null
 );
-
-// Um item do kit: qual produto e quantas unidades dele em cada kit
-public record ComponenteKitRequest(Guid ProdutoId, decimal Quantidade);
 
 public record ProdutoPrecoItem(Guid Id, decimal PrecoCusto, decimal PrecoVenda);
 public record AtualizarPrecosEmLoteRequest(List<ProdutoPrecoItem> Produtos);

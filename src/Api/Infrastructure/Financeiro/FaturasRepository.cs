@@ -13,7 +13,7 @@ public class FaturasRepository(AppDbContext db) : IFaturasRepository
         db.LancamentosCartao
             .Where(l => l.CartaoCreditoId == cartaoId && l.DataCompra.Date >= inicio.Date && l.DataCompra.Date <= fim.Date)
             .OrderBy(l => l.DataCompra)
-            .Select(l => new FaturaItemDto(l.Id, l.Descricao, l.Valor, l.DataCompra, l.Categoria != null ? l.Categoria.Nome : null, l.CategoriaId, l.Modo, l.Observacao))
+            .Select(l => new FaturaItemDto(l.Id, l.Descricao, l.Valor, l.DataCompra, l.Categoria != null ? l.Categoria.Nome : null, l.CategoriaId, l.Modo, l.Observacao, l.EhJurosRotativo))
             .ToListAsync();
 
     public async Task<decimal> SomarComprasDoCicloAsync(Guid cartaoId, DateTime inicio, DateTime fim) =>
@@ -30,6 +30,10 @@ public class FaturasRepository(AppDbContext db) : IFaturasRepository
     public Task<List<FaturaCartao>> ListarFaturasPorIdsAsync(List<Guid> ids) => db.FaturasCartao.Where(f => ids.Contains(f.Id)).ToListAsync();
 
     public void Adicionar(FaturaCartao fatura) => db.FaturasCartao.Add(fatura);
+
+    public async Task<Dictionary<(int Ano, int Mes), string>> ListarStatusDasFaturasAsync(Guid cartaoId) =>
+        (await db.FaturasCartao.AsNoTracking().Where(f => f.CartaoCreditoId == cartaoId).Select(f => new { f.MesReferencia, f.Status }).ToListAsync())
+            .ToDictionary(f => (f.MesReferencia.Year, f.MesReferencia.Month), f => f.Status);
 
     public Task<List<AntecipadoDto>> ListarAntecipadosAsync(Guid faturaId) =>
         db.PagamentosAntecipadosFatura

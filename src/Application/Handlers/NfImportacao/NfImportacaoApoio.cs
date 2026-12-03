@@ -1,5 +1,4 @@
 using LojaApi.Domain.NfImportacao;
-using LojaApi.Domain.Produtos;
 using LojaApi.Models;
 
 namespace LojaApi.Application.NfImportacao;
@@ -91,7 +90,6 @@ public static class NfImportacaoApoio
             if (item.ProdutoId is null) return (null, "Produto não informado.");
             var produto = await repositorio.ObterProdutoComVariacoesAsync(item.ProdutoId.Value);
             if (produto is null || produto.LojaId != lojaId) return (null, "Produto não encontrado.");
-            if (KitsRegras.EhKit(produto.TipoVenda)) return (null, $"'{produto.Nome}' é um kit e não recebe estoque: lance a nota nos itens que o compõem.");
             if (item.VariacaoId.HasValue && produto.Variacoes.All(v => v.Id != item.VariacaoId.Value))
                 return (null, $"Variação não encontrada para '{produto.Nome}'.");
             produtos[i] = produto;

@@ -1,10 +1,8 @@
-using LojaApi.Domain.Produtos;
 using LojaApi.Shared.Application;
 
 namespace LojaApi.Application.Produtos;
 
-// Exclui um produto (com variações e movimentos), a menos que já tenha sido vendido (aí só dá para inativar) ou que seja item de um kit.
-// Excluir o kit leva só a composição dele; os itens continuam no cadastro.
+// Exclui um produto (com variações e movimentos), a menos que já tenha sido vendido: aí só dá para inativar.
 public class ExcluirProdutoCommandHandler(IProdutosRepository repositorio) : ICommandHandler<ExcluirProdutoCommand>
 {
     public async Task<Resultado<object>> HandleAsync(ExcluirProdutoCommand command)
@@ -12,10 +10,6 @@ public class ExcluirProdutoCommandHandler(IProdutosRepository repositorio) : ICo
         var (lojaId, id) = command;
         var produto = await repositorio.ObterProdutoAsync(id);
         if (produto is null || (lojaId.HasValue && produto.LojaId != lojaId)) return Resultado.NaoEncontrado();
-
-        var kitsDoItem = await repositorio.NomesDosKitsDoComponenteAsync(id, soAtivos: false);
-        if (kitsDoItem.Count > 0)
-            return Resultado.Invalido($"Não é possível excluir: {KitsRegras.MensagemItemDeKit(produto.Nome, kitsDoItem, soAtivos: false)} Remova-o do kit (ou exclua o kit) antes.");
 
         if (await repositorio.ProdutoTemVendasAsync(id))
             return Resultado.Invalido("Não é possível excluir: este produto já tem vendas registradas. Você pode apenas inativá-lo.");

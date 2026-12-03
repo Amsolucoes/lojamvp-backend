@@ -14,8 +14,6 @@ public class AdicionarVariacaoCommandHandler(IProdutosRepository repositorio) : 
         var produto = await repositorio.ObterProdutoAsync(produtoId);
         if (produto is null || (lojaId.HasValue && produto.LojaId != lojaId)) return Resultado.NaoEncontrado();
 
-        if (KitsRegras.EhKit(produto.TipoVenda)) return Resultado.Invalido("Um kit não pode ter variações.");
-
         if (!string.IsNullOrWhiteSpace(req.CodigoBarras) && await repositorio.CodigoDeBarrasDeVariacaoEmUsoAsync(req.CodigoBarras, lojaId, null))
             return Resultado.Conflito($"O código de barras '{req.CodigoBarras}' já está cadastrado em outra variação da sua loja.");
 

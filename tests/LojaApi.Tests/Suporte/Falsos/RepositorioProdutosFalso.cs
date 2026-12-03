@@ -17,7 +17,6 @@ public sealed class RepositorioProdutosFalso : IProdutosRepository
     public List<Fornecedor> Fornecedores { get; } = [];
     public List<ConfiguracaoEtiqueta> Modelos { get; } = [];
     public HashSet<Guid> ProdutosVendidos { get; } = [];
-    public List<KitItem> KitItens { get; } = [];
     public int Salvamentos { get; private set; }
     public int CategoriasRenomeadas { get; private set; }
 
@@ -41,24 +40,6 @@ public sealed class RepositorioProdutosFalso : IProdutosRepository
         return Task.FromResult(alvo.Count);
     }
     public Task<bool> ProdutoTemVendasAsync(Guid id) => Task.FromResult(ProdutosVendidos.Contains(id));
-
-    // ── Kits ──
-    public Task<List<Produto>> ListarProdutosComVariacoesPorIdsAsync(IEnumerable<Guid> ids, Guid? lojaId) =>
-        Task.FromResult(Produtos.Where(p => ids.Contains(p.Id) && (lojaId == null || p.LojaId == lojaId)).Select(ComVariacoes).ToList());
-    public Task<List<string>> NomesDosKitsDoComponenteAsync(Guid produtoId, bool soAtivos) => Task.FromResult(
-        KitItens.Where(k => k.ComponenteId == produtoId).Select(k => Produtos.First(p => p.Id == k.KitId)).Where(kit => !soAtivos || kit.Ativo)
-            .Select(kit => kit.Nome).Distinct().Order().ToList());
-    public Task<HashSet<Guid>> IdsDeItensDeKitsAtivosAsync(IEnumerable<Guid> ids, IEnumerable<Guid> ignorandoKits) => Task.FromResult(
-        KitItens.Where(k => ids.Contains(k.ComponenteId) && !ignorandoKits.Contains(k.KitId) && Produtos.First(p => p.Id == k.KitId).Ativo).Select(k => k.ComponenteId).ToHashSet());
-    public Task<List<Produto>> ListarKitsComOsItensAsync(IEnumerable<Guid> produtoIds) => Task.FromResult(
-        KitItens.Where(k => produtoIds.Contains(k.ComponenteId)).Select(k => k.KitId).Distinct().Select(id =>
-        {
-            var kit = Produtos.First(p => p.Id == id);
-            kit.Componentes = KitItens.Where(k => k.KitId == id).Select(k => { k.Componente = Produtos.First(p => p.Id == k.ComponenteId); return k; }).ToList();
-            return kit;
-        }).ToList());
-    public void Adicionar(KitItem item) => KitItens.Add(item);
-    public void Remover(IEnumerable<KitItem> itens) { foreach (var i in itens.ToList()) KitItens.Remove(i); }
     public Task ExcluirProdutoComDependenciasAsync(Guid id)
     {
         Variacoes.RemoveAll(v => v.ProdutoId == id);

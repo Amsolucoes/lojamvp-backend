@@ -2,7 +2,7 @@ namespace LojaApi.Application.Financeiro;
 
 // O que a API do Financeiro (fatura do cartão) DEVOLVE (os nomes das propriedades são o JSON da resposta)
 
-public record FaturaItemDto(Guid Id, string Descricao, decimal Valor, DateTime DataCompra, string? CategoriaNome, Guid? CategoriaId, string Modo, string? Observacao);
+public record FaturaItemDto(Guid Id, string Descricao, decimal Valor, DateTime DataCompra, string? CategoriaNome, Guid? CategoriaId, string Modo, string? Observacao, bool EhJurosRotativo);
 
 public record ParcelaFinanciamentoDto(Guid Id, string Descricao, decimal Valor, DateTime Vencimento, string Status, int? NumeroParcela, int? TotalParcelas, Guid ContaBancariaId,
     Guid? CategoriaId, string? Observacao, string Modo, int? MesOrigemFatura, int? AnoOrigemFatura);

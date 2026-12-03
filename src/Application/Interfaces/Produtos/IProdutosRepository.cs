@@ -17,15 +17,7 @@ public interface IProdutosRepository
     Task<bool> CodigoDeBarrasDeProdutoEmUsoAsync(string codigo, Guid? lojaId, Guid? ignorarProdutoId);
     Task<List<Produto>> ListarProdutosDaLojaPorIdsAsync(IEnumerable<Guid> ids, Guid? lojaId);
     Task<int> AtualizarStatusEmLoteAsync(IEnumerable<Guid> ids, bool ativo, Guid? lojaId);         // grava na hora
-    Task<bool> ProdutoTemVendasAsync(Guid id);                                                      // vendido solto ou dentro de um kit
-
-    // ── Kits ──
-    Task<List<Produto>> ListarProdutosComVariacoesPorIdsAsync(IEnumerable<Guid> ids, Guid? lojaId);  // com variações
-    Task<List<string>> NomesDosKitsDoComponenteAsync(Guid produtoId, bool soAtivos);               // kits (distintos, por nome) que têm o produto como item
-    Task<HashSet<Guid>> IdsDeItensDeKitsAtivosAsync(IEnumerable<Guid> ids, IEnumerable<Guid> ignorandoKits);   // dos ids, os que são item de algum kit ativo fora de "ignorandoKits"
-    Task<List<Produto>> ListarKitsComOsItensAsync(IEnumerable<Guid> produtoIds);                    // kits (rastreados, com os itens) que usam algum destes produtos
-    void Adicionar(KitItem item);
-    void Remover(IEnumerable<KitItem> itens);
+    Task<bool> ProdutoTemVendasAsync(Guid id);
     Task ExcluirProdutoComDependenciasAsync(Guid id);                                              // variações, movimentos e o produto; grava na hora
     void Adicionar(Produto produto);
 

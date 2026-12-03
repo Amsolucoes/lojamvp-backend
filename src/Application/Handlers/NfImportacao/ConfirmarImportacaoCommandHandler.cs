@@ -1,6 +1,5 @@
 using System.Text.Json;
 using LojaApi.Domain.NfImportacao;
-using LojaApi.Domain.Produtos;
 using LojaApi.Models;
 using LojaApi.Shared.Application;
 using LojaApi.src.Models;
@@ -19,14 +18,6 @@ public class ConfirmarImportacaoCommandHandler(INfImportacaoRepository repositor
         // Trava definitiva contra reenvio da mesma nota, mesmo se o preview foi burlado
         if (await repositorio.ObterNotaAtivaPorChaveAsync(lojaId, req.ChaveAcesso) != null)
             return Resultado.Conflito("Esta nota já foi importada anteriormente.");
-
-        // Kit não tem estoque próprio: a nota não pode ser vinculada a ele (confere antes de gravar qualquer coisa)
-        foreach (var existente in req.Itens.Where(i => i.Acao != NfImportacaoRegras.AcaoNovo && i.ProdutoId.HasValue))
-        {
-            var alvo = await repositorio.ObterProdutoComVariacoesAsync(existente.ProdutoId!.Value);
-            if (alvo is not null && alvo.LojaId == lojaId && KitsRegras.EhKit(alvo.TipoVenda))
-                return Resultado.Invalido($"'{alvo.Nome}' é um kit e não recebe estoque: vincule o item da nota ao produto avulso.");
-        }
 
         var criados = 0;
         var atualizados = 0;
