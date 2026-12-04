@@ -1,6 +1,7 @@
 using LojaApi.Application.Carteira;
 using LojaApi.Domain.Bonificacoes;
 using LojaApi.Domain.Carteira;
+using LojaApi.Domain.Produtos;
 using LojaApi.Domain.Servicos;
 using LojaApi.Domain.Vendas;
 using LojaApi.Models;
@@ -12,6 +13,7 @@ namespace LojaApi.Application.Vendas;
 
 // Registra uma venda do caixa: valida os itens, baixa o estoque, usa plano/crédito/carteira, marca o agendamento como pago e gera a comissão.
 // Item marcado como bonificação é um brinde dentro da venda (só o administrador): preço zero, estoque baixado e registro no cliente.
+// Kit: vende pelo preço do kit e baixa o estoque de cada item dele (um movimento por item); falta de qualquer item bloqueia a venda dizendo qual.
 public class RegistrarVendaCommandHandler(IVendasRepository repositorio, CarteiraService carteira) : ICommandHandler<RegistrarVendaCommand>
 {
     public async Task<Resultado<object>> HandleAsync(RegistrarVendaCommand command)
@@ -40,6 +42,7 @@ public class RegistrarVendaCommandHandler(IVendasRepository repositorio, Carteir
 
         // ── Validação (só itens de produto validam estoque) ────────────
         var usosPlanoNestaVenda = new Dictionary<Guid, int>();
+        var kitsDaVenda = new Dictionary<Guid, (string Nome, List<KitItem> Itens)>();
         foreach (var item in req.Itens)
         {
             if (item.ServicoId.HasValue)
@@ -79,6 +82,28 @@ public class RegistrarVendaCommandHandler(IVendasRepository repositorio, Carteir
             if (produto is null) return Resultado.Invalido($"Produto {item.ProdutoId} não encontrado.");
             if (!produto.Ativo) return Resultado.Invalido($"Produto '{produto.Nome}' está inativo.");
 
+            if (KitsRegras.EhKit(produto.TipoVenda))
+            {
+                if (item.Bonificacao) return Resultado.Invalido("Bonificação não vale para kit.");
+                if (item.VariacaoId.HasValue) return Resultado.Invalido("O kit não tem variações.");
+                var erroQuantidadeKit = KitsRegras.ValidarQuantidadeVendida(item.Quantidade);
+                if (erroQuantidadeKit != null) return Resultado.Invalido(erroQuantidadeKit);
+
+                if (!kitsDaVenda.ContainsKey(produto.Id))
+                {
+                    var itensDoKit = await repositorio.ListarComponentesDoKitAsync(produto.Id);
+                    if (itensDoKit.Count == 0) return Resultado.Invalido($"O kit '{produto.Nome}' não tem itens cadastrados.");
+                    foreach (var componente in itensDoKit.Select(k => k.Componente))
+                    {
+                        if (!componente.Ativo) return Resultado.Invalido($"O item '{componente.Nome}' do kit '{produto.Nome}' está inativo.");
+                        if (componente.Variacoes.Any(v => v.Ativo))
+                            return Resultado.Invalido($"O item '{componente.Nome}' do kit '{produto.Nome}' tem variações e não pode ser vendido em kit.");
+                    }
+                    kitsDaVenda[produto.Id] = (produto.Nome, itensDoKit);
+                }
+                continue;   // o estoque do kit é o dos itens: conferido abaixo, somando tudo o que a venda leva de cada produto
+            }
+
             if (item.VariacaoId.HasValue)
             {
                 var variacao = await repositorio.ObterVariacaoAsync(item.VariacaoId.Value, lojaId);
@@ -90,6 +115,27 @@ public class RegistrarVendaCommandHandler(IVendasRepository repositorio, Carteir
             {
                 if (produto.Estoque < item.Quantidade)
                     return Resultado.Invalido($"Estoque insuficiente para '{produto.Nome}'.");
+            }
+        }
+
+        // Estoque dos itens dos kits: o que a venda inteira leva de cada produto (kits + itens avulsos do mesmo produto) tem que caber no estoque
+        if (kitsDaVenda.Count > 0)
+        {
+            var demanda = new Dictionary<Guid, decimal>();
+            foreach (var item in req.Itens.Where(i => i.ProdutoId.HasValue))
+            {
+                var consumo = kitsDaVenda.TryGetValue(item.ProdutoId!.Value, out var kit)
+                    ? KitsRegras.ConsumoDaVenda(kit.Itens.Select(k => new ComponenteDoKit(k.ComponenteId, k.Quantidade)), item.Quantidade)
+                    : item.VariacaoId.HasValue ? [] : [new ComponenteDoKit(item.ProdutoId.Value, item.Quantidade)];
+                foreach (var c in consumo) demanda[c.ProdutoId] = demanda.GetValueOrDefault(c.ProdutoId) + c.Quantidade;
+            }
+
+            foreach (var item in req.Itens.Where(i => i.ProdutoId.HasValue && kitsDaVenda.ContainsKey(i.ProdutoId!.Value)))
+            {
+                var kit = kitsDaVenda[item.ProdutoId!.Value];
+                foreach (var componente in kit.Itens.Select(k => k.Componente).DistinctBy(p => p.Id))
+                    if (componente.Estoque < demanda[componente.Id])
+                        return Resultado.Invalido(KitsRegras.MensagemSemEstoque(kit.Nome, componente.Nome, componente.Estoque, demanda[componente.Id]));
             }
         }
 
@@ -199,6 +245,41 @@ public class RegistrarVendaCommandHandler(IVendasRepository repositorio, Carteir
             // Item de PRODUTO
             var produto = await repositorio.ObterProdutoAsync(item.ProdutoId!.Value, lojaId);
 
+            // Item de KIT — não baixa o kit: baixa cada item dele (e guarda o que baixou, para o estorno)
+            if (kitsDaVenda.TryGetValue(item.ProdutoId.Value, out var kitVendido))
+            {
+                var itemKit = new ItemVenda
+                {
+                    VendaId = venda.Id,
+                    ProdutoId = item.ProdutoId,
+                    NomeProduto = produto!.Nome,
+                    Quantidade = item.Quantidade,
+                    PrecoUnitario = item.PrecoUnitario,
+                    Subtotal = item.Quantidade * item.PrecoUnitario,
+                    CodigoBarras = produto.CodigoBarras,
+                };
+                repositorio.Adicionar(itemKit);
+
+                var composicaoDoKit = kitVendido.Itens.Select(k => new ComponenteDoKit(k.ComponenteId, k.Quantidade));
+                foreach (var baixa in KitsRegras.ConsumoDaVenda(composicaoDoKit, item.Quantidade))
+                {
+                    var componente = kitVendido.Itens.First(k => k.ComponenteId == baixa.ProdutoId).Componente;
+                    componente.Estoque -= baixa.Quantidade;
+                    componente.AtualizadoEm = DateTime.UtcNow;
+
+                    repositorio.Adicionar(new MovimentoEstoque
+                    {
+                        ProdutoId = componente.Id,
+                        Tipo = "saida",
+                        Quantidade = baixa.Quantidade,
+                        Observacao = KitsRegras.ObservacaoDaVenda(venda.Id, produto.Nome, componente.Nome),
+                        LojaId = lojaId,
+                    });
+                    repositorio.Adicionar(new ItemVendaKitComponente { ItemVendaId = itemKit.Id, ProdutoId = componente.Id, NomeProduto = componente.Nome, Quantidade = baixa.Quantidade });
+                }
+                continue;
+            }
+
             string nomeProduto = produto!.Nome;
             if (item.VariacaoId.HasValue)
             {
@@ -226,6 +307,8 @@ public class RegistrarVendaCommandHandler(IVendasRepository repositorio, Carteir
                 PrecoUnitario = PrecoDoItem(item),
                 Subtotal = item.Quantidade * PrecoDoItem(item),
                 Bonificacao = item.Bonificacao,
+                VariacaoId = item.VariacaoId,
+                CodigoBarras = produto.CodigoBarras,
             });
 
             repositorio.Adicionar(new MovimentoEstoque

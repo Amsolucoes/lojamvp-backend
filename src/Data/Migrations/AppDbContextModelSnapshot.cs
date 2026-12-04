@@ -1442,6 +1442,41 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("bonificacao");
 
+                    b.Property<bool>("Cancelado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cancelado");
+
+                    b.Property<decimal?>("CanceladoDesconto")
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("cancelado_desconto");
+
+                    b.Property<DateTime?>("CanceladoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelado_em");
+
+                    b.Property<string>("CanceladoPartes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("cancelado_partes");
+
+                    b.Property<string>("CanceladoPorNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("cancelado_por_nome");
+
+                    b.Property<Guid?>("CanceladoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cancelado_por_usuario_id");
+
+                    b.Property<decimal?>("CanceladoValor")
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("cancelado_valor");
+
+                    b.Property<string>("CodigoBarras")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_barras");
+
                     b.Property<string>("NomeProduto")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1468,6 +1503,10 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("subtotal");
 
+                    b.Property<Guid?>("VariacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variacao_id");
+
                     b.Property<Guid>("VendaId")
                         .HasColumnType("uuid")
                         .HasColumnName("venda_id");
@@ -1485,6 +1524,78 @@ namespace LojaApi.src.Data.Migrations
                         .HasDatabaseName("i_x_itens_venda_venda_id");
 
                     b.ToTable("itens_venda");
+                });
+
+            modelBuilder.Entity("LojaApi.Models.ItemVendaKitComponente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ItemVendaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_venda_id");
+
+                    b.Property<string>("NomeProduto")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nome_produto");
+
+                    b.Property<Guid?>("ProdutoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("produto_id");
+
+                    b.Property<decimal>("Quantidade")
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("quantidade");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_itens_venda_kit_componentes");
+
+                    b.HasIndex("ItemVendaId")
+                        .HasDatabaseName("i_x_itens_venda_kit_componentes_item_venda_id");
+
+                    b.HasIndex("ProdutoId")
+                        .HasDatabaseName("i_x_itens_venda_kit_componentes_produto_id");
+
+                    b.ToTable("itens_venda_kit_componentes");
+                });
+
+            modelBuilder.Entity("LojaApi.Models.KitItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ComponenteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("componente_id");
+
+                    b.Property<Guid>("KitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kit_id");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<decimal>("Quantidade")
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("quantidade");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_kit_itens");
+
+                    b.HasIndex("ComponenteId")
+                        .HasDatabaseName("i_x_kit_itens_componente_id");
+
+                    b.HasIndex("KitId")
+                        .HasDatabaseName("i_x_kit_itens_kit_id");
+
+                    b.ToTable("kit_itens");
                 });
 
             modelBuilder.Entity("LojaApi.Models.LancamentoCartao", b =>
@@ -3441,6 +3552,23 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("desconto");
 
+                    b.Property<bool>("Excluida")
+                        .HasColumnType("boolean")
+                        .HasColumnName("excluida");
+
+                    b.Property<DateTime?>("ExcluidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("excluida_em");
+
+                    b.Property<string>("ExcluidaPorNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("excluida_por_nome");
+
+                    b.Property<Guid?>("ExcluidaPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("excluida_por_usuario_id");
+
                     b.Property<string>("FormaPagamento")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3460,10 +3588,20 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("loja_id");
 
+                    b.Property<string>("MotivoSemRestauracao")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("motivo_sem_restauracao");
+
                     b.Property<string>("NomeFuncionario")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("nome_funcionario");
+
+                    b.Property<string>("NomeClienteSnapshot")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nome_cliente_snapshot");
 
                     b.Property<string>("OrigemNome")
                         .HasMaxLength(50)
@@ -6283,6 +6421,45 @@ namespace LojaApi.src.Data.Migrations
                     b.Navigation("Venda");
                 });
 
+            modelBuilder.Entity("LojaApi.Models.ItemVendaKitComponente", b =>
+                {
+                    b.HasOne("LojaApi.Models.ItemVenda", "ItemVenda")
+                        .WithMany()
+                        .HasForeignKey("ItemVendaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_itens_venda_kit_componentes_itens_venda_item_venda_id");
+
+                    b.HasOne("LojaApi.Models.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("f_k_itens_venda_kit_componentes__produtos_produto_id");
+
+                    b.Navigation("ItemVenda");
+                });
+
+            modelBuilder.Entity("LojaApi.Models.KitItem", b =>
+                {
+                    b.HasOne("LojaApi.Models.Produto", "Componente")
+                        .WithMany()
+                        .HasForeignKey("ComponenteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("f_k_kit_itens__produtos_componente_id");
+
+                    b.HasOne("LojaApi.Models.Produto", "Kit")
+                        .WithMany("Componentes")
+                        .HasForeignKey("KitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_kit_itens__produtos_kit_id");
+
+                    b.Navigation("Componente");
+
+                    b.Navigation("Kit");
+                });
+
             modelBuilder.Entity("LojaApi.Models.LancamentoCartao", b =>
                 {
                     b.HasOne("LojaApi.Models.CartaoCredito", "CartaoCredito")
@@ -7011,6 +7188,8 @@ modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
 
             modelBuilder.Entity("LojaApi.Models.Produto", b =>
                 {
+                    b.Navigation("Componentes");
+
                     b.Navigation("ItensVenda");
 
                     b.Navigation("Movimentos");

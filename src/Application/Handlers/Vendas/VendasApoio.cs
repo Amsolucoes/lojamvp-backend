@@ -13,7 +13,8 @@ public static class VendasApoio
         v.Itens.Select(i => new ItemVendaDto(
             i.Id, i.ProdutoId, i.NomeProduto,
             i.Quantidade, i.PrecoUnitario, i.Subtotal,
-            i.ServicoId, i.Bonificacao
+            i.ServicoId, i.Bonificacao,
+            i.Cancelado, i.CanceladoEm, i.CanceladoPorNome, i.CodigoBarras
         )).ToList(),
         v.OrigemNome,
         v.CreditoUsado,

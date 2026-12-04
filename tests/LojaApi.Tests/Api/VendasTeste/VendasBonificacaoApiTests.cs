@@ -28,7 +28,7 @@ public class VendasBonificacaoApiTests(ApiFixture api)
         var venda = r.Json.GetProperty("id").GetGuid();
         Assert.Equal((50m, 50m), (Num(r.Json, "total"), Num(r.Json, "totalFinal")));          // o preço 99 enviado no brinde é ignorado
         var itens = r.Json.GetProperty("itens").EnumerateArray().ToList();
-        Assert.Equal(["id", "produtoId", "nomeProduto", "quantidade", "precoUnitario", "subtotal", "servicoId", "bonificacao"], itens[0].EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["id", "produtoId", "nomeProduto", "quantidade", "precoUnitario", "subtotal", "servicoId", "bonificacao", "cancelado", "canceladoEm", "canceladoPorNome", "codigoBarras"], itens[0].EnumerateObject().Select(x => x.Name));
         var brinde = itens.Single(i => i.GetProperty("bonificacao").GetBoolean());
         Assert.Equal(("Pulseira", 2m, 0m, 0m), (brinde.GetProperty("nomeProduto").GetString(), Num(brinde, "quantidade"), Num(brinde, "precoUnitario"), Num(brinde, "subtotal")));
         Assert.False(itens.Single(i => i.GetProperty("nomeProduto").GetString() == "Camiseta").GetProperty("bonificacao").GetBoolean());

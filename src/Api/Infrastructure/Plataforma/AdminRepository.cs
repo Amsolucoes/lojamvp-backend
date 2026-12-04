@@ -111,7 +111,7 @@ public class AdminRepository(AppDbContext db) : IAdminRepository
     {
         var produtos = await db.Produtos.Where(p => p.LojaId == lojaId).Include(p => p.Variacoes).AsNoTracking().ToListAsync();
         var clientes = await db.Clientes.Where(c => c.LojaId == lojaId).AsNoTracking().ToListAsync();
-        var vendas = await db.Vendas.Where(v => v.LojaId == lojaId).Include(v => v.Itens).AsNoTracking().ToListAsync();
+        var vendas = await db.Vendas.IgnoreQueryFilters().Where(v => v.LojaId == lojaId).Include(v => v.Itens).AsNoTracking().ToListAsync();   // inclui as vendas excluídas (exclusão lógica)
         var trocas = await db.Trocas.Where(t => t.LojaId == lojaId).Include(t => t.Itens).AsNoTracking().ToListAsync();
         var movimentos = await db.Movimentos.Where(m => m.LojaId == lojaId).AsNoTracking().ToListAsync();
         var categorias = await db.CategoriasLoja.Where(c => c.LojaId == lojaId).AsNoTracking().ToListAsync();
@@ -219,9 +219,10 @@ public class AdminRepository(AppDbContext db) : IAdminRepository
         await db.Trocas.Where(t => t.LojaId == id).ExecuteDeleteAsync();
 
         // Itens de venda e vendas
-        var vendas = await db.Vendas.Where(v => v.LojaId == id).Select(v => v.Id).ToListAsync();
-        await db.ItensVenda.Where(i => vendas.Contains(i.VendaId)).ExecuteDeleteAsync();
-        await db.Vendas.Where(v => v.LojaId == id).ExecuteDeleteAsync();
+        // (IgnoreQueryFilters: as vendas excluídas logicamente também precisam sair, senão a loja não é apagada)
+        var vendas = await db.Vendas.IgnoreQueryFilters().Where(v => v.LojaId == id).Select(v => v.Id).ToListAsync();
+        await db.ItensVenda.IgnoreQueryFilters().Where(i => vendas.Contains(i.VendaId)).ExecuteDeleteAsync();
+        await db.Vendas.IgnoreQueryFilters().Where(v => v.LojaId == id).ExecuteDeleteAsync();
 
         // Produtos. (itens_orcamento_servico.produto_id e agendamentos.venda_id são ON DELETE SET NULL no banco: ficam nulos
         // e mantêm a descrição já salva. Clientes, usuários e a loja permanecem.)

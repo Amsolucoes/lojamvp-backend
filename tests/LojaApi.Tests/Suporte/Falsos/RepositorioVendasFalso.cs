@@ -33,6 +33,22 @@ public sealed class RepositorioVendasFalso : IVendasRepository
         Vendas.Where(v => (lojaId == null || v.LojaId == lojaId) && (clienteId == null || v.ClienteId == clienteId)).OrderByDescending(v => v.CriadaEm).ToList());
     public Task<Venda?> ObterVendaCompletaAsync(Guid id) => Task.FromResult(Vendas.FirstOrDefault(v => v.Id == id));
     public Task<Venda?> ObterVendaComItensAsync(Guid id) => Task.FromResult(Vendas.FirstOrDefault(v => v.Id == id));
+    public Task<Venda?> ObterVendaParaGestaoAsync(Guid id) => Task.FromResult(Vendas.FirstOrDefault(v => v.Id == id));
+    public Task<List<Venda>> ObterVendasParaGestaoAsync(Guid lojaId, IEnumerable<Guid> ids) => Task.FromResult(Vendas.Where(v => v.LojaId == lojaId && ids.Contains(v.Id)).ToList());
+    public Task<(List<ItemVenda> Itens, int Total)> ListarItensDoProdutoNasVendasAsync(Guid lojaId, Guid produtoId, int pagina, int tamanho)
+    {
+        var itens = Vendas.Where(v => v.LojaId == lojaId && !v.Excluida).SelectMany(v => v.Itens).Where(i => i.ProdutoId == produtoId && !i.Cancelado).ToList();
+        return Task.FromResult((itens.Skip((pagina - 1) * tamanho).Take(tamanho).ToList(), itens.Count));
+    }
+    public Task<(List<Venda> Vendas, int Total)> ListarVendasExcluidasAsync(Guid lojaId, DateTime? de, DateTime? ate, string? busca, int pagina, int tamanho)
+    {
+        var lista = Vendas.Where(v => v.LojaId == lojaId && (v.Excluida || v.Itens.Any(i => i.Cancelado))).ToList();
+        return Task.FromResult((lista.Skip((pagina - 1) * tamanho).Take(tamanho).ToList(), lista.Count));
+    }
+    public Task<List<ProdutoParaReligar>> ListarProdutosParaReligarAsync(Guid lojaId) =>
+        Task.FromResult(Produtos.Where(p => p.LojaId == lojaId).Select(p => new ProdutoParaReligar(p.Id, p.Nome, p.CodigoBarras)).ToList());
+    public Task<int> ContarConsumosDePlanoDaVendaAsync(Guid vendaId) => Task.FromResult(0);
+    public void Remover(Bonificacao bonificacao) => Bonificacoes.Remove(bonificacao);
     public Task<bool> TemNotaFiscalAutorizadaAsync(Guid vendaId) => Task.FromResult(NotaAutorizada);
     public Task<ComissaoFuncionario?> ObterComissaoDaVendaAsync(Guid vendaId) => Task.FromResult(Comissoes.FirstOrDefault(c => c.OrigemTipo == "venda" && c.OrigemId == vendaId));
     public Task<List<Agendamento>> ListarAgendamentosDaVendaAsync(Guid vendaId) => Task.FromResult(new List<Agendamento>());
@@ -43,6 +59,11 @@ public sealed class RepositorioVendasFalso : IVendasRepository
     public void Adicionar(MovimentoEstoque movimento) => MovimentosEstoque.Add(movimento);
     public List<Bonificacao> Bonificacoes { get; } = [];
     public void Adicionar(Bonificacao bonificacao) => Bonificacoes.Add(bonificacao);
+    public List<KitItem> KitItens { get; } = [];
+    public List<ItemVendaKitComponente> BaixasDeKit { get; } = [];
+    public Task<List<KitItem>> ListarComponentesDoKitAsync(Guid kitId) => Task.FromResult(KitItens.Where(k => k.KitId == kitId).OrderBy(k => k.Ordem).ToList());
+    public void Adicionar(ItemVendaKitComponente baixa) => BaixasDeKit.Add(baixa);
+    public Task<List<ItemVendaKitComponente>> ListarBaixasDeKitDaVendaAsync(Guid vendaId) => Task.FromResult(BaixasDeKit.ToList());
     public Task<List<Bonificacao>> ListarBonificacoesDaVendaAsync(Guid vendaId) => Task.FromResult(Bonificacoes.Where(b => b.VendaId == vendaId).ToList());
     public void Adicionar(ComissaoFuncionario comissao) => Comissoes.Add(comissao);
     public void Remover(Venda venda) => Vendas.Remove(venda);

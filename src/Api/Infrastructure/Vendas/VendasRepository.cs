@@ -37,6 +37,63 @@ public class VendasRepository(AppDbContext db) : IVendasRepository
     public Task<Venda?> ObterVendaComItensAsync(Guid id) =>
         db.Vendas.Include(v => v.Itens).FirstOrDefaultAsync(v => v.Id == id);
 
+    // Gestão da venda (excluir/restaurar/cancelar item): enxerga também a excluída e os itens dela
+    public Task<Venda?> ObterVendaParaGestaoAsync(Guid id) =>
+        db.Vendas.IgnoreQueryFilters().Include(v => v.Itens).FirstOrDefaultAsync(v => v.Id == id);
+
+    public Task<List<Venda>> ObterVendasParaGestaoAsync(Guid lojaId, IEnumerable<Guid> ids)
+    {
+        var lista = ids.Distinct().ToList();
+        return db.Vendas.IgnoreQueryFilters().Include(v => v.Itens).Where(v => v.LojaId == lojaId && lista.Contains(v.Id)).ToListAsync();
+    }
+
+    // Itens do produto (ou do kit que baixou o produto) ainda não cancelados, nas vendas ativas da loja
+    public async Task<(List<ItemVenda> Itens, int Total)> ListarItensDoProdutoNasVendasAsync(Guid lojaId, Guid produtoId, int pagina, int tamanho)
+    {
+        var q = db.ItensVenda.Where(i => i.Venda.LojaId == lojaId && !i.Cancelado
+            && (i.ProdutoId == produtoId || db.ItensVendaKitComponentes.Any(c => c.ItemVendaId == i.Id && c.ProdutoId == produtoId)));
+
+        var total = await q.CountAsync();
+        var itens = await q.OrderByDescending(i => i.Venda.CriadaEm).ThenBy(i => i.Id)
+            .Skip((pagina - 1) * tamanho).Take(tamanho)
+            .Include(i => i.Venda).ThenInclude(v => v.Cliente)
+            .Include(i => i.Venda).ThenInclude(v => v.Itens)
+            .AsNoTrackingWithIdentityResolution()   // a venda traz os itens dela, que apontam de volta para a venda
+            .ToListAsync();
+        return (itens, total);
+    }
+
+    // Excluídas, ou com algum item cancelado. A busca olha o nome, o código de barras e a descrição do produto (e o começo do código da venda).
+    public async Task<(List<Venda> Vendas, int Total)> ListarVendasExcluidasAsync(Guid lojaId, DateTime? de, DateTime? ate, string? busca, int pagina, int tamanho)
+    {
+        var q = db.Vendas.IgnoreQueryFilters().Where(v => v.LojaId == lojaId && (v.Excluida || v.Itens.Any(i => i.Cancelado)));
+        if (de.HasValue) q = q.Where(v => v.CriadaEm >= DateTime.SpecifyKind(de.Value.Date, DateTimeKind.Utc));
+        if (ate.HasValue) q = q.Where(v => v.CriadaEm < DateTime.SpecifyKind(ate.Value.Date.AddDays(1), DateTimeKind.Utc));
+
+        if (!string.IsNullOrWhiteSpace(busca))
+        {
+            var padrao = $"%{busca.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            q = q.Where(v => v.Itens.Any(i =>
+                EF.Functions.ILike(i.NomeProduto, padrao)
+                || (i.CodigoBarras != null && EF.Functions.ILike(i.CodigoBarras, padrao))
+                || (i.Produto != null && (EF.Functions.ILike(i.Produto.Nome, padrao)
+                    || (i.Produto.CodigoBarras != null && EF.Functions.ILike(i.Produto.CodigoBarras, padrao))
+                    || (i.Produto.Descricao != null && EF.Functions.ILike(i.Produto.Descricao, padrao)))))
+                || EF.Functions.ILike(v.Id.ToString(), padrao));
+        }
+
+        var total = await q.CountAsync();
+        var vendas = await q.OrderByDescending(v => v.ExcluidaEm ?? v.CriadaEm).ThenBy(v => v.Id)
+            .Skip((pagina - 1) * tamanho).Take(tamanho)
+            .Include(v => v.Itens)
+            .AsNoTracking()
+            .ToListAsync();
+        return (vendas, total);
+    }
+
+    public Task<List<ProdutoParaReligar>> ListarProdutosParaReligarAsync(Guid lojaId) =>
+        db.Produtos.Where(p => p.LojaId == lojaId).Select(p => new ProdutoParaReligar(p.Id, p.Nome, p.CodigoBarras)).ToListAsync();
+
     public Task<bool> TemNotaFiscalAutorizadaAsync(Guid vendaId) =>
         db.EmissoesFiscais.AnyAsync(e => e.VendaId == vendaId && e.Status == "autorizada");
 
@@ -45,6 +102,8 @@ public class VendasRepository(AppDbContext db) : IVendasRepository
 
     public Task<List<Agendamento>> ListarAgendamentosDaVendaAsync(Guid vendaId) =>
         db.Agendamentos.Where(a => a.VendaId == vendaId).ToListAsync();
+
+    public Task<int> ContarConsumosDePlanoDaVendaAsync(Guid vendaId) => db.ConsumosPlano.CountAsync(c => c.VendaId == vendaId);
 
     public Task RemoverConsumosDePlanoDaVendaAsync(Guid vendaId) =>
         db.ConsumosPlano.Where(c => c.VendaId == vendaId).ExecuteDeleteAsync();
@@ -56,6 +115,7 @@ public class VendasRepository(AppDbContext db) : IVendasRepository
     public void Adicionar(ConsumoPlano consumo) => db.ConsumosPlano.Add(consumo);
     public void Adicionar(MovimentoEstoque movimento) => db.Movimentos.Add(movimento);
     public void Adicionar(ComissaoFuncionario comissao) => db.ComissoesFuncionario.Add(comissao);
+    public void Remover(Bonificacao bonificacao) => db.Bonificacoes.Remove(bonificacao);
     public void Remover(Venda venda) => db.Vendas.Remove(venda);
     public void Remover(ComissaoFuncionario comissao) => db.ComissoesFuncionario.Remove(comissao);
     public void RemoverItens(IEnumerable<ItemVenda> itens) => db.ItensVenda.RemoveRange(itens);
@@ -64,6 +124,14 @@ public class VendasRepository(AppDbContext db) : IVendasRepository
 
     public Task<Produto?> ObterProdutoAsync(Guid id, Guid? lojaId) =>
         db.Produtos.FirstOrDefaultAsync(p => p.Id == id && (lojaId == null || p.LojaId == lojaId));
+
+    public Task<List<KitItem>> ListarComponentesDoKitAsync(Guid kitId) =>
+        db.KitItens.Include(k => k.Componente).ThenInclude(p => p.Variacoes).Where(k => k.KitId == kitId).OrderBy(k => k.Ordem).ToListAsync();
+
+    public void Adicionar(ItemVendaKitComponente baixa) => db.ItensVendaKitComponentes.Add(baixa);
+
+    public Task<List<ItemVendaKitComponente>> ListarBaixasDeKitDaVendaAsync(Guid vendaId) =>
+        db.ItensVendaKitComponentes.IgnoreQueryFilters().Where(c => c.ItemVenda.VendaId == vendaId).ToListAsync();
 
     public Task<ProdutoVariacao?> ObterVariacaoAsync(Guid id, Guid? lojaId) =>
         db.ProdutoVariacoes.FirstOrDefaultAsync(v => v.Id == id && (lojaId == null || v.Produto.LojaId == lojaId));
@@ -185,6 +253,7 @@ public class VendasRepository(AppDbContext db) : IVendasRepository
         return await q
             .Include(v => v.Itens).ThenInclude(i => i.Produto)
             .SelectMany(v => v.Itens)
+            .Where(i => !i.Cancelado)
             .ToListAsync();
     }
 

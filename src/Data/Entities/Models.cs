@@ -83,6 +83,45 @@ public class Produto
     public ICollection<MovimentoEstoque> Movimentos { get; set; } = [];
     public ICollection<ItemVenda> ItensVenda { get; set; } = [];
     public ICollection<ProdutoVariacao> Variacoes { get; set; } = [];
+
+    // Quando TipoVenda = "kit": os produtos que compõem o kit (o kit não tem estoque próprio)
+    public ICollection<KitItem> Componentes { get; set; } = [];
+}
+
+// ── Item da composição de um kit: quantas unidades de um produto entram em cada kit ──
+public class KitItem
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid KitId { get; set; }
+    public Produto Kit { get; set; } = null!;
+
+    public Guid ComponenteId { get; set; }
+    public Produto Componente { get; set; } = null!;
+
+    [Column(TypeName = "decimal(10,3)")]
+    public decimal Quantidade { get; set; }
+
+    // Posição na lista (o mesmo produto pode aparecer em duas linhas)
+    public int Ordem { get; set; }
+}
+
+// ── O que a venda de um kit baixou do estoque, por componente ──
+// Guardado na hora da venda: se a composição do kit mudar depois, excluir a venda ainda devolve exatamente o que saiu.
+public class ItemVendaKitComponente
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid ItemVendaId { get; set; }
+    public ItemVenda ItemVenda { get; set; } = null!;
+
+    public Guid? ProdutoId { get; set; }     // vira nulo se o componente for excluído depois
+
+    [Required, MaxLength(150)]
+    public string NomeProduto { get; set; } = "";
+
+    [Column(TypeName = "decimal(10,3)")]
+    public decimal Quantidade { get; set; }  // total baixado (quantidade por kit × kits vendidos)
 }
 
 // ── Fornecedor ────────────────────────────────────────────────────
@@ -229,6 +268,22 @@ public class Venda
     [Column(TypeName = "decimal(10,2)")]
     public decimal? ValorCarteira { get; set; }
 
+    // ── Exclusão lógica: a venda excluída continua gravada (com itens, pagamentos e cliente) para poder ser restaurada.
+    // Todas as consultas ignoram vendas excluídas (filtro global no AppDbContext); só "Vendas excluídas" e o restaurar as enxergam.
+    public bool Excluida { get; set; }
+    public DateTime? ExcluidaEm { get; set; }
+    public Guid? ExcluidaPorUsuarioId { get; set; }
+
+    [MaxLength(150)]
+    public string? ExcluidaPorNome { get; set; }   // snapshot — não quebra se o usuário for excluído depois
+
+    [MaxLength(150)]
+    public string? NomeClienteSnapshot { get; set; }   // nome do cliente na hora da exclusão
+
+    // Preenchido na exclusão quando a venda mexeu em algo que o restaurar não sabe refazer (agendamento, uso de plano)
+    [MaxLength(200)]
+    public string? MotivoSemRestauracao { get; set; }
+
     // Navegação
     public ICollection<ItemVenda> Itens { get; set; } = [];
 }
@@ -261,6 +316,31 @@ public class ItemVenda
 
     // Brinde dado dentro da venda: preço e subtotal zerados, estoque baixado, e não conta como venda nos relatórios de vendas
     public bool Bonificacao { get; set; }
+
+    // Variação (tamanho/cor) vendida e código do produto na hora da venda — para devolver/baixar o estoque certo e recriar o produto.
+    // Vendas antigas não têm (ficam nulos).
+    public Guid? VariacaoId { get; set; }
+
+    [MaxLength(50)]
+    public string? CodigoBarras { get; set; }
+
+    // ── Item cancelado: continua na venda (riscado, com selo), mas não conta no total, no caixa nem nos relatórios.
+    public bool Cancelado { get; set; }
+    public DateTime? CanceladoEm { get; set; }
+    public Guid? CanceladoPorUsuarioId { get; set; }
+
+    [MaxLength(150)]
+    public string? CanceladoPorNome { get; set; }   // snapshot — não quebra se o usuário for excluído depois
+
+    // O que o cancelamento tirou da venda, para o desfazer repor igual: valor líquido, desconto proporcional e de quais pagamentos saiu (JSON)
+    [Column(TypeName = "decimal(10,2)")]
+    public decimal? CanceladoValor { get; set; }
+
+    [Column(TypeName = "decimal(10,2)")]
+    public decimal? CanceladoDesconto { get; set; }
+
+    [MaxLength(1000)]
+    public string? CanceladoPartes { get; set; }
 }
 
 // ── MovimentoEstoque ──────────────────────────────────────────────

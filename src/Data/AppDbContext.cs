@@ -29,6 +29,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CategoriaLoja> CategoriasLoja => Set<CategoriaLoja>();
     public DbSet<CampoExtraLoja> CamposExtrasLoja => Set<CampoExtraLoja>();
     public DbSet<ProdutoVariacao> ProdutoVariacoes => Set<ProdutoVariacao>();
+    public DbSet<KitItem> KitItens => Set<KitItem>();
+    public DbSet<ItemVendaKitComponente> ItensVendaKitComponentes => Set<ItemVendaKitComponente>();
     public DbSet<Troca> Trocas => Set<Troca>();
     public DbSet<ItemTroca> ItensTroca => Set<ItemTroca>();
     public DbSet<Servico> Servicos => Set<Servico>();
@@ -135,6 +137,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         mb.Entity<EmissaoFiscal>()
             .HasIndex(e => new { e.LojaId, e.VendaId });
 
+        // Venda excluída (exclusão lógica) some de todas as consultas; os dependentes seguem o mesmo filtro.
+        // Para enxergá-la: IgnoreQueryFilters() (só "Vendas excluídas", restaurar e a exclusão da loja).
+        mb.Entity<Venda>().HasQueryFilter(v => !v.Excluida);
+        mb.Entity<ItemVenda>().HasQueryFilter(i => !i.Venda.Excluida);
+        mb.Entity<ItemVendaKitComponente>().HasQueryFilter(c => !c.ItemVenda.Venda.Excluida);
+        mb.Entity<EmissaoFiscal>().HasQueryFilter(e => !e.Venda.Excluida);
+
         // Relacionamentos
         mb.Entity<ItemVenda>()
             .HasOne(i => i.Venda)
@@ -222,6 +231,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         mb.Entity<ProdutoVariacao>()
             .HasOne(v => v.Produto).WithMany(p => p.Variacoes)
             .HasForeignKey(v => v.ProdutoId).OnDelete(DeleteBehavior.Cascade);
+
+        // ── Kit promocional ──
+        // O kit leva a composição junto na exclusão; um produto que é item de kit não pode ser excluído (Restrict)
+        mb.Entity<KitItem>()
+            .HasOne(k => k.Kit).WithMany(p => p.Componentes)
+            .HasForeignKey(k => k.KitId).OnDelete(DeleteBehavior.Cascade);
+        mb.Entity<KitItem>()
+            .HasOne(k => k.Componente).WithMany()
+            .HasForeignKey(k => k.ComponenteId).OnDelete(DeleteBehavior.Restrict);
+        mb.Entity<KitItem>().HasIndex(k => k.KitId);
+        mb.Entity<KitItem>().HasIndex(k => k.ComponenteId);
+
+        // O que a venda do kit baixou: sai junto com o item da venda; o histórico sobrevive à exclusão do produto (a chave vira nula)
+        mb.Entity<ItemVendaKitComponente>()
+            .HasOne(c => c.ItemVenda).WithMany()
+            .HasForeignKey(c => c.ItemVendaId).OnDelete(DeleteBehavior.Cascade);
+        mb.Entity<ItemVendaKitComponente>()
+            .HasOne<Produto>().WithMany()
+            .HasForeignKey(c => c.ProdutoId).OnDelete(DeleteBehavior.SetNull);
+        mb.Entity<ItemVendaKitComponente>().HasIndex(c => c.ItemVendaId);
 
         mb.Entity<Cliente>()
             .Property(c => c.DataNascimento)

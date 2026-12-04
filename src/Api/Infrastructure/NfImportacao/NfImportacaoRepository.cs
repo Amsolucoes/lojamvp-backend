@@ -46,7 +46,7 @@ public class NfImportacaoRepository(AppDbContext db) : INfImportacaoRepository
     public Task<Produto?> ObterProdutoComVariacoesAsync(Guid id) =>
         db.Produtos.Include(p => p.Variacoes).FirstOrDefaultAsync(p => p.Id == id);
 
-    public Task<bool> ProdutoTemVendasAsync(Guid id) => db.ItensVenda.AnyAsync(iv => iv.ProdutoId == id);
+    public Task<bool> ProdutoTemVendasAsync(Guid id) => db.ItensVenda.AnyAsync(iv => iv.ProdutoId == id && !iv.Cancelado);
 
     public async Task ExcluirProdutoComDependenciasAsync(Guid id)
     {
