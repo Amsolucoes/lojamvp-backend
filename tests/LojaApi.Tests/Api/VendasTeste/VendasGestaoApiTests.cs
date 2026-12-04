@@ -472,6 +472,24 @@ public class VendasGestaoApiTests(ApiFixture api)
         Assert.Equal(1, await api.NoBancoAsync(db => db.Bonificacoes.CountAsync(b => b.VendaId == venda)));
     }
 
+    [FatoIntegracao]
+    public async Task Excluir_venda_com_item_ja_cancelado_nao_devolve_o_estoque_dele_duas_vezes_e_restaurar_so_baixa_o_que_vale()
+    {
+        var loja = await NovaAsync();
+        var a = await api.ProdutoAsync(loja.Id, "Item A", estoque: 10m);
+        var b = await api.ProdutoAsync(loja.Id, "Item B", estoque: 10m);
+        var venda = await loja.VenderAsync([CenariosVendas.ItemProduto(a, 3, 10m), CenariosVendas.ItemProduto(b, 2, 10m)]);
+        (await loja.Painel.Post($"/api/vendas/{venda}/itens/{ItemDo(await VendaCruaAsync(venda), "Item A")}/cancelar")).DeveSerSucesso();
+        Assert.Equal((10m, 8m), (await EstoqueAsync(a), await EstoqueAsync(b)));
+
+        (await loja.Painel.Delete($"/api/vendas/{venda}")).DeveSerSucesso();
+        Assert.Equal((10m, 10m), (await EstoqueAsync(a), await EstoqueAsync(b)));   // A não voltou de novo
+
+        (await loja.Painel.Post($"/api/vendas/{venda}/restaurar")).DeveSerSucesso();
+        Assert.Equal((10m, 8m), (await EstoqueAsync(a), await EstoqueAsync(b)));    // o item cancelado segue cancelado
+        Assert.True((await VendaCruaAsync(venda)).Itens.Single(i => i.NomeProduto == "Item A").Cancelado);
+    }
+
     // ═══ Desfazer o cancelamento ════════════════════════════════════════════
 
     [FatoIntegracao]
