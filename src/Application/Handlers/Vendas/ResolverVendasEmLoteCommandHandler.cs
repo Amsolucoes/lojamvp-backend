@@ -50,6 +50,10 @@ public class ResolverVendasEmLoteCommandHandler(IVendasRepository repositorio, V
         var itens = venda.Itens.Where(i => !i.Cancelado && (i.ProdutoId == produtoId || baixasDeKit.Any(b => b.ItemVendaId == i.Id && b.ProdutoId == produtoId))).ToList();
         if (itens.Count == 0) return "Esta venda não tem mais esse produto.";
 
+        // Confere antes de mexer: a venda não pode ficar sem nenhum item (nesse caso é para excluir a venda). Senão o 1º item seria alterado e o 2º recusado.
+        if (itens.Count >= venda.Itens.Count(i => !i.Cancelado))
+            return "Este é o único item da venda. Exclua a venda inteira.";
+
         foreach (var item in itens)
         {
             var erro = await gestao.CancelarItemAsync(venda, item, lojaId, quem);

@@ -128,8 +128,7 @@ public class VendaGestaoService(IVendasRepository repositorio, CarteiraService c
     {
         if (venda.Excluida) return "Esta venda está excluída. Restaure-a antes de mexer nos itens.";
 
-        var ehProduto = item.ProdutoId.HasValue && !item.ServicoId.HasValue
-                        || (!item.ServicoId.HasValue && item.ProdutoId is null);   // produto já excluído do cadastro continua sendo item de produto
+        var ehProduto = !item.ServicoId.HasValue;   // produto já excluído do cadastro (ProdutoId nulo) continua sendo item de produto
         var erro = CancelamentoDeItemRegras.MotivoQueNaoCancela(ehProduto, item.Cancelado, venda.Itens.Count(i => !i.Cancelado));
         if (erro != null) return erro;
 

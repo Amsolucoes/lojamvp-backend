@@ -81,5 +81,5 @@ public class VendasController(ILojaAtual lojaAtual) : ControllerBase
         (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), "cancelar-item", req.ProdutoId, req.VendaIds, UsuarioId(), UsuarioNome()))).ParaResposta(this);
 
     private Guid? UsuarioId() => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : null;
-    private string? UsuarioNome() => User.FindFirstValue(ClaimTypes.Name);
+    private string? UsuarioNome() => User.FindFirstValue(ClaimTypes.Name) is { } n && n.Length > 150 ? n[..150] : User.FindFirstValue(ClaimTypes.Name);
 }

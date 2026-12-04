@@ -649,6 +649,56 @@ public class VendasGestaoApiTests(ApiFixture api)
     }
 
     [FatoIntegracao]
+    public async Task Lote_cancelar_item_que_falha_numa_venda_nao_deixa_nada_alterado_nela_e_avisa_quando_a_venda_nao_tem_o_produto()
+    {
+        var loja = await NovaAsync();
+        var bolsa = await api.ProdutoAsync(loja.Id, "Bolsa", estoque: 20m);
+        var colar = await api.ProdutoAsync(loja.Id, "Colar", estoque: 20m);
+        var duasLinhas = await loja.VenderAsync([CenariosVendas.ItemProduto(bolsa, 1, 50m), CenariosVendas.ItemProduto(bolsa, 1, 50m)]);   // só Bolsa: cancelar tudo deixaria a venda vazia
+        var normal = await loja.VenderAsync([CenariosVendas.ItemProduto(bolsa, 1, 50m), CenariosVendas.ItemProduto(colar, 1, 5m)]);
+        var semBolsa = await loja.VenderAsync([CenariosVendas.ItemProduto(colar, 1, 5m)]);
+        Assert.Equal(17m, await EstoqueAsync(bolsa));
+
+        var r = await loja.Painel.Post("/api/vendas/lote/cancelar-item", new { produtoId = bolsa, vendaIds = new[] { duasLinhas, normal, semBolsa } });
+
+        Assert.Equal((1, 2), (r.Json.GetProperty("feitas").GetInt32(), r.Json.GetProperty("falhas").GetInt32()));
+        var res = r.Json.GetProperty("resultados").EnumerateArray().ToDictionary(x => x.GetProperty("vendaId").GetGuid());
+        Assert.Equal("Este é o único item da venda. Exclua a venda inteira.", res[duasLinhas].GetProperty("mensagem").GetString());
+        Assert.Equal("Esta venda não tem mais esse produto.", res[semBolsa].GetProperty("mensagem").GetString());
+        var intacta = await VendaCruaAsync(duasLinhas);
+        Assert.Equal(100m, intacta.TotalFinal);
+        Assert.All(intacta.Itens, i => Assert.False(i.Cancelado));
+        Assert.Equal(18m, await EstoqueAsync(bolsa));   // só a venda "normal" devolveu 1
+    }
+
+    [FatoIntegracao]
+    public async Task Restaurar_recusa_se_o_cliente_gastou_o_credito_e_item_de_venda_excluida_ou_de_outra_loja()
+    {
+        var loja = await NovaAsync();
+        var outra = await NovaAsync();
+        var cliente = await loja.ClienteIdAsync("Credito");
+        var a = await api.ProdutoAsync(loja.Id, "Item A", estoque: 10m);
+        var b = await api.ProdutoAsync(loja.Id, "Item B", estoque: 10m);
+        await api.DarCreditoAsync(cliente, 30m);
+        var venda = await VenderComFormasAsync(loja, [CenariosVendas.ItemProduto(a, 1, 50m), CenariosVendas.ItemProduto(b, 1, 20m)], Formas(("pix", 40m)), cliente, credito: 30m);
+        var itemA = ItemDo(await VendaCruaAsync(venda), "Item A");
+
+        (await loja.Painel.Post($"/api/vendas/{venda}/itens/{itemA}/cancelar")).DeveSerSucesso();   // abate 50: pix 40 + 10 de crédito devolvido
+        Assert.Equal(404, (await outra.Painel.Post($"/api/vendas/{venda}/itens/{itemA}/restaurar")).Codigo);
+        await api.DarCreditoAsync(cliente, 0m);                                                      // cliente gastou o crédito
+        Assert.Equal((400, "O cliente não tem mais crédito de loja suficiente para refazer este item."), await Erro(loja.Painel.Post($"/api/vendas/{venda}/itens/{itemA}/restaurar")));
+        Assert.True((await VendaCruaAsync(venda)).Itens.Single(i => i.Id == itemA).Cancelado);
+
+        await api.DarCreditoAsync(cliente, 10m);
+        (await loja.Painel.Delete($"/api/vendas/{venda}")).DeveSerSucesso();
+        Assert.Equal((400, "Esta venda está excluída. Restaure a venda inteira."), await Erro(loja.Painel.Post($"/api/vendas/{venda}/itens/{itemA}/restaurar")));
+        await api.DarCreditoAsync(cliente, 0m);
+        var r = await loja.Painel.Post($"/api/vendas/{venda}/restaurar");
+        Assert.Equal(400, r.Codigo);
+        Assert.StartsWith("O cliente só tem R$ 0,00 de crédito de loja", r.Erro.Replace("\u00a0", " "));
+    }
+
+    [FatoIntegracao]
     public async Task Lote_valida_o_pedido()
     {
         var loja = await NovaAsync();
