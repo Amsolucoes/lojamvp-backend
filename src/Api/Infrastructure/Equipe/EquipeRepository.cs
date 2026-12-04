@@ -104,7 +104,7 @@ public class EquipeRepository(AppDbContext db) : IEquipeRepository
 
         var itensVenda = vendaIds.Count == 0
             ? new List<ItemVenda>()
-            : await db.ItensVenda.Where(i => vendaIds.Contains(i.VendaId)).ToListAsync();
+            : await db.ItensVenda.Where(i => vendaIds.Contains(i.VendaId) && !i.Cancelado).ToListAsync();
         var itensOs = orcamentoIds.Count == 0
             ? new List<ItemOrcamentoServico>()
             : await db.ItensOrcamentoServico.Where(i => orcamentoIds.Contains(i.OrcamentoId)).ToListAsync();

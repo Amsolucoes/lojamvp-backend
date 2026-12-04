@@ -117,7 +117,7 @@ public class VendasHandlersTests
         var antiga = new Venda { LojaId = _loja, CriadaEm = DateTime.UtcNow.AddMonths(-2) };
         var comNota = new Venda { LojaId = _loja, CriadaEm = DateTime.UtcNow };
         _repo.Vendas.AddRange([deOutra, antiga, comNota]);
-        var handler = new ExcluirVendaCommandHandler(_repo, null!);
+        var handler = new ExcluirVendaCommandHandler(_repo, new VendaGestaoService(_repo, null!));
 
         Assert.Equal(TipoResultado.NaoEncontrado, (await handler.HandleAsync(new(_loja, deOutra.Id))).Tipo);
         Assert.Equal("Só é possível excluir vendas do mês atual.", (await handler.HandleAsync(new(_loja, antiga.Id))).Mensagem);

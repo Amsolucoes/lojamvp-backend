@@ -72,7 +72,8 @@ public class ProdutosRepository(AppDbContext db) : IProdutosRepository
     }
 
     public async Task<bool> ProdutoTemVendasAsync(Guid id) =>
-        await db.ItensVenda.AnyAsync(i => i.ProdutoId == id) || await db.ItensVendaKitComponentes.AnyAsync(c => c.ProdutoId == id);
+        await db.ItensVenda.AnyAsync(i => i.ProdutoId == id && !i.Cancelado)
+        || await db.ItensVendaKitComponentes.AnyAsync(c => c.ProdutoId == id && !c.ItemVenda.Cancelado);   // venda excluída e item cancelado não contam (o filtro do AppDbContext tira a venda excluída)
 
     // ── Kits ──
 

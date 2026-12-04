@@ -13,6 +13,8 @@ public record ItemVendaRequest(
     bool Bonificacao = false     // brinde dado dentro da venda: preço zerado, estoque baixado, registrado no cliente (só admin; exige cliente na venda)
 );
 
+public record VendasEmLoteRequest(List<Guid> VendaIds, Guid? ProdutoId = null);
+
 public record CriarVendaRequest(
     List<ItemVendaRequest> Itens,
     Guid? ClienteId,

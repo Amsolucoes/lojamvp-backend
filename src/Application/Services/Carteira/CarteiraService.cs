@@ -52,6 +52,44 @@ public class CarteiraService(ICarteiraRepository repositorio)
         return null;
     }
 
+    // Cancelar só um item da venda abate a compra na carteira. Quanto dá para abater sem deixar o saldo do cliente negativo
+    // (se ele já pagou parte do saldo, esse pedaço não pode ser abatido); o que sobrar sai das outras formas de pagamento.
+    public async Task<decimal> AbatimentoPossivelDaCompraAsync(Guid lojaId, Guid vendaId)
+    {
+        var compra = await repositorio.ObterCompraDaVendaAsync(lojaId, vendaId);
+        if (compra is null) return 0;
+        var saldo = await SaldoAsync(lojaId, compra.ClienteId);
+        return Math.Max(0, Math.Min(compra.Valor, saldo));
+    }
+
+    // Reduz a compra da venda na carteira (some se zerar). O valor já deve ter sido conferido em AbatimentoPossivelDaCompraAsync.
+    public async Task AbaterCompraDaVendaAsync(Guid lojaId, Guid vendaId, decimal valor)
+    {
+        var compra = await repositorio.ObterCompraDaVendaAsync(lojaId, vendaId);
+        if (compra is null) return;
+        compra.Valor -= valor;
+        if (compra.Valor <= 0) repositorio.Remover(compra);
+    }
+
+    // Desfazer o cancelamento do item devolve o valor à compra na carteira (recria a compra se ela tinha sumido); respeita o limite do cliente.
+    public async Task<string?> ReporCompraDaVendaAsync(Guid lojaId, Guid? clienteId, Guid vendaId, decimal valor, DateTime data)
+    {
+        var compra = await repositorio.ObterCompraDaVendaAsync(lojaId, vendaId);
+        if (compra is null)
+        {
+            var nova = await LancarCompraDaVendaAsync(lojaId, clienteId, vendaId, valor, data);
+            return nova.Sucesso ? null : nova.Mensagem;
+        }
+
+        var cliente = await BuscarClienteAsync(lojaId, compra.ClienteId);
+        if (cliente is null) return ClienteNaoEncontrado;
+        var erro = RegrasCarteira.ValidarCompra(await SaldoAsync(lojaId, cliente.Id), valor, cliente.LimiteCarteira);
+        if (erro != null) return erro;
+
+        compra.Valor += valor;
+        return null;
+    }
+
     // ── Consultas ────────────────────────────────────────────────────────────
 
     public async Task<Resultado<object>> ObterAsync(Guid? lojaId, Guid clienteId)
