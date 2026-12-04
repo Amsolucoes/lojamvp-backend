@@ -43,6 +43,11 @@ public sealed class RepositorioVendasFalso : IVendasRepository
     public void Adicionar(MovimentoEstoque movimento) => MovimentosEstoque.Add(movimento);
     public List<Bonificacao> Bonificacoes { get; } = [];
     public void Adicionar(Bonificacao bonificacao) => Bonificacoes.Add(bonificacao);
+    public List<KitItem> KitItens { get; } = [];
+    public List<ItemVendaKitComponente> BaixasDeKit { get; } = [];
+    public Task<List<KitItem>> ListarComponentesDoKitAsync(Guid kitId) => Task.FromResult(KitItens.Where(k => k.KitId == kitId).OrderBy(k => k.Ordem).ToList());
+    public void Adicionar(ItemVendaKitComponente baixa) => BaixasDeKit.Add(baixa);
+    public Task<List<ItemVendaKitComponente>> ListarBaixasDeKitDaVendaAsync(Guid vendaId) => Task.FromResult(BaixasDeKit.ToList());
     public Task<List<Bonificacao>> ListarBonificacoesDaVendaAsync(Guid vendaId) => Task.FromResult(Bonificacoes.Where(b => b.VendaId == vendaId).ToList());
     public void Adicionar(ComissaoFuncionario comissao) => Comissoes.Add(comissao);
     public void Remover(Venda venda) => Vendas.Remove(venda);

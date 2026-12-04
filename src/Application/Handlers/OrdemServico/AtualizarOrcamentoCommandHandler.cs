@@ -1,4 +1,5 @@
 using LojaApi.Domain.OrdemServico;
+using LojaApi.Domain.Produtos;
 using LojaApi.Shared.Application;
 using LojaApi.src.Models.OrdemServico;
 
@@ -38,6 +39,14 @@ public class AtualizarOrcamentoCommandHandler(IOrdemServicoRepository repositori
         {
             if (!OrdemServicoRegras.TipoDeItemValido(i.Tipo))
                 return Resultado.Invalido("Tipo de item inválido — use 'peca' ou 'servico'.");
+
+            // Kit não tem estoque próprio, então não entra como peça (as peças do kit vão separadas)
+            if (i.Tipo == OrdemServicoRegras.TipoPeca && i.ProdutoId.HasValue)
+            {
+                var peca = await repositorio.ObterProdutoAsync(i.ProdutoId.Value, lojaId);
+                if (peca is not null && KitsRegras.EhKit(peca.TipoVenda))
+                    return Resultado.Invalido("Kit não pode ser usado como peça: lance as peças do kit separadamente.");
+            }
 
             var subtotal = OrdemServicoRegras.SubtotalDoItem(i.Quantidade, i.ValorUnitario);
             valorTotal += subtotal;
