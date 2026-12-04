@@ -65,6 +65,14 @@ public class VendasRepository(AppDbContext db) : IVendasRepository
     public Task<Produto?> ObterProdutoAsync(Guid id, Guid? lojaId) =>
         db.Produtos.FirstOrDefaultAsync(p => p.Id == id && (lojaId == null || p.LojaId == lojaId));
 
+    public Task<List<KitItem>> ListarComponentesDoKitAsync(Guid kitId) =>
+        db.KitItens.Include(k => k.Componente).ThenInclude(p => p.Variacoes).Where(k => k.KitId == kitId).OrderBy(k => k.Ordem).ToListAsync();
+
+    public void Adicionar(ItemVendaKitComponente baixa) => db.ItensVendaKitComponentes.Add(baixa);
+
+    public Task<List<ItemVendaKitComponente>> ListarBaixasDeKitDaVendaAsync(Guid vendaId) =>
+        db.ItensVendaKitComponentes.Where(c => c.ItemVenda.VendaId == vendaId).ToListAsync();
+
     public Task<ProdutoVariacao?> ObterVariacaoAsync(Guid id, Guid? lojaId) =>
         db.ProdutoVariacoes.FirstOrDefaultAsync(v => v.Id == id && (lojaId == null || v.Produto.LojaId == lojaId));
 

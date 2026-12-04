@@ -1,5 +1,6 @@
 using LojaApi.Application.Produtos;
 using LojaApi.Data;
+using LojaApi.Domain.Produtos;
 using LojaApi.Models;
 using LojaApi.src.Models;
 using LojaApi.src.Models.Etiquetas;
@@ -26,7 +27,8 @@ public class ProdutosRepository(AppDbContext db) : IProdutosRepository
 
     public Task<List<Produto>> ListarProdutosAsync(Guid? lojaId, string? busca, string? categoria, bool? ativo, Guid? marcaId)
     {
-        var q = db.Produtos.Include(p => p.Variacoes).Include(p => p.Marca).Include(p => p.Fornecedor).AsQueryable();
+        var q = db.Produtos.Include(p => p.Variacoes).Include(p => p.Marca).Include(p => p.Fornecedor)
+            .Include(p => p.Componentes).ThenInclude(k => k.Componente).AsSplitQuery().AsQueryable();
 
         if (lojaId.HasValue)
             q = q.Where(p => p.LojaId == lojaId);
@@ -45,7 +47,8 @@ public class ProdutosRepository(AppDbContext db) : IProdutosRepository
     }
 
     public Task<Produto?> ObterProdutoCompletoAsync(Guid id) =>
-        db.Produtos.Include(x => x.Variacoes).Include(x => x.Marca).Include(x => x.Fornecedor).FirstOrDefaultAsync(x => x.Id == id);
+        db.Produtos.Include(x => x.Variacoes).Include(x => x.Marca).Include(x => x.Fornecedor)
+            .Include(x => x.Componentes).ThenInclude(k => k.Componente).AsSplitQuery().FirstOrDefaultAsync(x => x.Id == id);
 
     public Task<Produto?> ObterProdutoAsync(Guid id) => db.Produtos.FirstOrDefaultAsync(p => p.Id == id);
 
@@ -68,7 +71,41 @@ public class ProdutosRepository(AppDbContext db) : IProdutosRepository
                 .SetProperty(p => p.AtualizadoEm, DateTime.UtcNow));
     }
 
-    public Task<bool> ProdutoTemVendasAsync(Guid id) => db.ItensVenda.AnyAsync(i => i.ProdutoId == id);
+    public async Task<bool> ProdutoTemVendasAsync(Guid id) =>
+        await db.ItensVenda.AnyAsync(i => i.ProdutoId == id) || await db.ItensVendaKitComponentes.AnyAsync(c => c.ProdutoId == id);
+
+    // ── Kits ──
+
+    public Task<List<Produto>> ListarProdutosComVariacoesPorIdsAsync(IEnumerable<Guid> ids, Guid? lojaId)
+    {
+        var lista = ids.ToList();
+        return db.Produtos.Include(p => p.Variacoes).Where(p => lista.Contains(p.Id) && (!lojaId.HasValue || p.LojaId == lojaId)).ToListAsync();
+    }
+
+    public Task<List<string>> NomesDosKitsDoComponenteAsync(Guid produtoId, bool soAtivos) =>
+        db.KitItens.Where(k => k.ComponenteId == produtoId && (!soAtivos || k.Kit.Ativo))
+            .Select(k => k.Kit.Nome).Distinct().OrderBy(n => n).ToListAsync();
+
+    public async Task<HashSet<Guid>> IdsDeItensDeKitsAtivosAsync(IEnumerable<Guid> ids, IEnumerable<Guid> ignorandoKits)
+    {
+        var lista = ids.ToList();
+        var ignorados = ignorandoKits.ToList();
+        var achados = await db.KitItens
+            .Where(k => lista.Contains(k.ComponenteId) && k.Kit.Ativo && !ignorados.Contains(k.KitId))
+            .Select(k => k.ComponenteId).Distinct().ToListAsync();
+        return [.. achados];
+    }
+
+    public Task<List<Produto>> ListarKitsComOsItensAsync(IEnumerable<Guid> produtoIds)
+    {
+        var lista = produtoIds.ToList();
+        return db.Produtos.Include(p => p.Componentes).ThenInclude(k => k.Componente)
+            .Where(p => p.Componentes.Any(k => lista.Contains(k.ComponenteId))).AsSplitQuery().ToListAsync();
+    }
+
+    public void Adicionar(KitItem item) => db.KitItens.Add(item);
+
+    public void Remover(IEnumerable<KitItem> itens) => db.KitItens.RemoveRange(itens);
 
     public async Task ExcluirProdutoComDependenciasAsync(Guid id)
     {
@@ -124,7 +161,7 @@ public class ProdutosRepository(AppDbContext db) : IProdutosRepository
 
     public Task<List<AlertaEstoqueDto>> ListarAlertasAsync(Guid? lojaId)
     {
-        var q = db.Produtos.Where(p => p.Ativo && p.Estoque <= p.EstoqueMinimo);
+        var q = db.Produtos.Where(p => p.Ativo && p.TipoVenda != KitsRegras.TipoVenda && p.Estoque <= p.EstoqueMinimo);   // o kit não tem estoque próprio: avisam os itens
         if (lojaId.HasValue) q = q.Where(p => p.LojaId == lojaId);
 
         return q.Select(p => new AlertaEstoqueDto(p.Id, p.Nome, p.Categoria, p.Estoque, p.EstoqueMinimo, p.Estoque == 0)).ToListAsync();
