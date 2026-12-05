@@ -469,7 +469,8 @@ public class PlanosAssinaturaService(AppDbContext db)
     {
         if (pg.VendaId is null) return;
 
-        var vendaAntiga = await db.Vendas
+        // IgnoreQueryFilters: se a venda da mensalidade foi excluída pelo caixa, desfazer o pagamento do plano a apaga de vez (senão ela seria restaurável e duplicaria a receita)
+        var vendaAntiga = await db.Vendas.IgnoreQueryFilters()
             .Include(v => v.Itens)
             .FirstOrDefaultAsync(v => v.Id == pg.VendaId.Value);
         if (vendaAntiga is not null)

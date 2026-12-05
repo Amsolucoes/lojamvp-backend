@@ -184,7 +184,9 @@ public class VendasKitApiTests(ApiFixture api)
         var estornoBrinco = (await api.MovimentosDoProdutoAsync(brinco)).Last();
         Assert.Equal(("entrada", 6m, $"Estorno da venda #{venda.ToString()[..8]} (excluída) - Kit Kit (item Brinco)"), (estornoBrinco.Tipo, estornoBrinco.Quantidade, estornoBrinco.Observacao));
         Assert.Empty(await api.MovimentosDoProdutoAsync(kit));
-        Assert.Equal(0, await api.NoBancoAsync(db => db.ItensVendaKitComponentes.CountAsync()));
+        // a venda excluída continua guardada (para restaurar) com o que o kit baixou; as consultas normais não a enxergam
+        Assert.Equal(0, await api.NoBancoAsync(db => db.ItensVendaKitComponentes.CountAsync(c => c.ItemVenda.VendaId == venda)));
+        Assert.Equal(2, await api.NoBancoAsync(db => db.ItensVendaKitComponentes.IgnoreQueryFilters().CountAsync(c => c.ItemVenda.VendaId == venda)));
     }
 
     [FatoIntegracao]

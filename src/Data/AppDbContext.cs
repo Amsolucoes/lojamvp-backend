@@ -137,6 +137,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         mb.Entity<EmissaoFiscal>()
             .HasIndex(e => new { e.LojaId, e.VendaId });
 
+        // Venda excluída (exclusão lógica) some de todas as consultas; os dependentes seguem o mesmo filtro.
+        // Para enxergá-la: IgnoreQueryFilters() (só "Vendas excluídas", restaurar e a exclusão da loja).
+        mb.Entity<Venda>().HasQueryFilter(v => !v.Excluida);
+        mb.Entity<ItemVenda>().HasQueryFilter(i => !i.Venda.Excluida);
+        mb.Entity<ItemVendaKitComponente>().HasQueryFilter(c => !c.ItemVenda.Venda.Excluida);
+        mb.Entity<EmissaoFiscal>().HasQueryFilter(e => !e.Venda.Excluida);
+
         // Relacionamentos
         mb.Entity<ItemVenda>()
             .HasOne(i => i.Venda)

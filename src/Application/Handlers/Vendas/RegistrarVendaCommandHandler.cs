@@ -256,6 +256,7 @@ public class RegistrarVendaCommandHandler(IVendasRepository repositorio, Carteir
                     Quantidade = item.Quantidade,
                     PrecoUnitario = item.PrecoUnitario,
                     Subtotal = item.Quantidade * item.PrecoUnitario,
+                    CodigoBarras = produto.CodigoBarras,
                 };
                 repositorio.Adicionar(itemKit);
 
@@ -306,6 +307,8 @@ public class RegistrarVendaCommandHandler(IVendasRepository repositorio, Carteir
                 PrecoUnitario = PrecoDoItem(item),
                 Subtotal = item.Quantidade * PrecoDoItem(item),
                 Bonificacao = item.Bonificacao,
+                VariacaoId = item.VariacaoId,
+                CodigoBarras = produto.CodigoBarras,
             });
 
             repositorio.Adicionar(new MovimentoEstoque

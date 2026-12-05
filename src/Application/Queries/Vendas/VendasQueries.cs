@@ -4,6 +4,8 @@ namespace LojaApi.Application.Vendas;
 
 public record ListarVendasQuery(Guid? LojaId, DateTime? De, DateTime? Ate, Guid? ClienteId);
 public record BuscarVendaQuery(Guid? LojaId, Guid Id);
+public record ListarVendasDoProdutoQuery(Guid? LojaId, Guid ProdutoId, int Pagina = 1, int Tamanho = 20);
+public record ListarVendasExcluidasQuery(Guid? LojaId, DateTime? De, DateTime? Ate, string? Busca, int Pagina = 1, int Tamanho = 20);
 
 public record ListarTrocasQuery(Guid? LojaId);
 

@@ -654,6 +654,26 @@ public class AdminApiTests(ApiFixture api)
     }
 
     [FatoIntegracao]
+    public async Task Backup_inclui_as_vendas_excluidas_e_apagar_produtos_e_vendas_leva_tambem_as_excluidas()
+    {
+        var super = await SuperAsync();
+        var loja = await NovaAsync();
+        var produto = await api.ProdutoAsync(loja.Id, "Bolsa", estoque: 10m);
+        var viva = await loja.VenderAsync([CenariosVendas.ItemProduto(produto)]);
+        var excluida = await loja.VenderAsync([CenariosVendas.ItemProduto(produto)]);
+        (await loja.Painel.Delete($"/api/vendas/{excluida}")).DeveSerSucesso();
+
+        var backup = (await super.Get($"/api/admin/lojas/{loja.Id}/backup")).Json;
+        Assert.Equal(2, backup.GetProperty("vendas").GetArrayLength());                                            // a excluída logicamente também é dado da loja
+        Assert.Equal(2, backup.GetProperty("totais").GetProperty("vendas").GetInt32());
+
+        (await super.Delete($"/api/admin/lojas/{loja.Id}/produtos-e-vendas")).DeveSerSucesso();
+
+        Assert.Equal(0, await api.NoBancoAsync(db => db.Vendas.IgnoreQueryFilters().CountAsync(v => v.LojaId == loja.Id)));
+        Assert.Equal(0, await api.NoBancoAsync(db => db.ItensVenda.IgnoreQueryFilters().CountAsync(i => i.VendaId == viva || i.VendaId == excluida)));
+    }
+
+    [FatoIntegracao]
     public async Task Deletar_loja_remove_a_loja_os_dados_e_os_usuarios_que_so_pertenciam_a_ela()
     {
         var super = await SuperAsync();

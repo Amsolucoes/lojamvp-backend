@@ -1442,6 +1442,41 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("bonificacao");
 
+                    b.Property<bool>("Cancelado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cancelado");
+
+                    b.Property<decimal?>("CanceladoDesconto")
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("cancelado_desconto");
+
+                    b.Property<DateTime?>("CanceladoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelado_em");
+
+                    b.Property<string>("CanceladoPartes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("cancelado_partes");
+
+                    b.Property<string>("CanceladoPorNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("cancelado_por_nome");
+
+                    b.Property<Guid?>("CanceladoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cancelado_por_usuario_id");
+
+                    b.Property<decimal?>("CanceladoValor")
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("cancelado_valor");
+
+                    b.Property<string>("CodigoBarras")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_barras");
+
                     b.Property<string>("NomeProduto")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1467,6 +1502,10 @@ namespace LojaApi.src.Data.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("subtotal");
+
+                    b.Property<Guid?>("VariacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variacao_id");
 
                     b.Property<Guid>("VendaId")
                         .HasColumnType("uuid")
@@ -3513,6 +3552,23 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasColumnName("desconto");
 
+                    b.Property<bool>("Excluida")
+                        .HasColumnType("boolean")
+                        .HasColumnName("excluida");
+
+                    b.Property<DateTime?>("ExcluidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("excluida_em");
+
+                    b.Property<string>("ExcluidaPorNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("excluida_por_nome");
+
+                    b.Property<Guid?>("ExcluidaPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("excluida_por_usuario_id");
+
                     b.Property<string>("FormaPagamento")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3532,10 +3588,20 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("loja_id");
 
+                    b.Property<string>("MotivoSemRestauracao")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("motivo_sem_restauracao");
+
                     b.Property<string>("NomeFuncionario")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("nome_funcionario");
+
+                    b.Property<string>("NomeClienteSnapshot")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nome_cliente_snapshot");
 
                     b.Property<string>("OrigemNome")
                         .HasMaxLength(50)

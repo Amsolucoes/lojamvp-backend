@@ -4,7 +4,12 @@ namespace LojaApi.Application.Vendas;
 
 // Vendas
 public record RegistrarVendaCommand(Guid? LojaId, CriarVendaRequest Req, bool PodeBonificar = false, Guid? UsuarioId = null);
-public record ExcluirVendaCommand(Guid? LojaId, Guid Id);
+public record ExcluirVendaCommand(Guid? LojaId, Guid Id, Guid? UsuarioId = null, string? UsuarioNome = null);
+public record RestaurarVendaCommand(Guid? LojaId, Guid Id, Guid? UsuarioId = null, string? UsuarioNome = null);
+public record CancelarItemVendaCommand(Guid? LojaId, Guid VendaId, Guid ItemId, Guid? UsuarioId = null, string? UsuarioNome = null);
+public record RestaurarItemVendaCommand(Guid? LojaId, Guid VendaId, Guid ItemId, Guid? UsuarioId = null, string? UsuarioNome = null);
+// Resolve várias vendas de uma vez (tela de excluir produto): "excluir" a venda inteira ou "cancelar-item" (os itens do ProdutoId em cada venda)
+public record ResolverVendasEmLoteCommand(Guid? LojaId, string Acao, Guid? ProdutoId, List<Guid> VendaIds, Guid? UsuarioId = null, string? UsuarioNome = null);
 
 // Trocas
 public record RegistrarTrocaCommand(Guid? LojaId, CriarTrocaRequest Req);
