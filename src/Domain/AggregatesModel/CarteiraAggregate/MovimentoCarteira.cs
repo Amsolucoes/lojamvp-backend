@@ -31,6 +31,10 @@ public class MovimentoCarteira
     public string? Observacao { get; set; }
     public Guid? MovimentoCaixaId { get; set; }   // entrada criada no caixa quando o cliente pagou
 
+    // Nos pagamentos: as compras (vendas) que o cliente escolheu quitar. Nulo = sem escolha, vale a ordem normal (mais antigas primeiro).
+    // Os pagamentos antigos (anteriores a esta escolha) também ficam nulos e continuam se comportando como sempre.
+    public Guid[]? VendasIds { get; set; }
+
     public DateTime Data { get; set; }            // dia da compra ou do recebimento
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 
@@ -43,10 +47,17 @@ public class MovimentoCarteira
     };
 
     public static MovimentoCarteira DePagamento(Guid lojaId, Guid clienteId, decimal valor, string forma, string? observacao,
-        DateTime data, Guid movimentoCaixaId) => new()
+        DateTime data, Guid movimentoCaixaId, IEnumerable<Guid>? vendasIds = null) => new()
     {
         LojaId = lojaId, ClienteId = clienteId, Tipo = TipoMovimentoCarteira.Pagamento, Valor = valor,
         FormaPagamento = forma, Observacao = string.IsNullOrWhiteSpace(observacao) ? null : observacao.Trim(),
-        Data = data, MovimentoCaixaId = movimentoCaixaId,
+        Data = data, MovimentoCaixaId = movimentoCaixaId, VendasIds = NormalizarVendas(vendasIds),
     };
+
+    // Sem repetidas; lista vazia vira nula (= sem escolha)
+    private static Guid[]? NormalizarVendas(IEnumerable<Guid>? vendasIds)
+    {
+        var ids = vendasIds?.Distinct().ToArray();
+        return ids is { Length: > 0 } ? ids : null;
+    }
 }

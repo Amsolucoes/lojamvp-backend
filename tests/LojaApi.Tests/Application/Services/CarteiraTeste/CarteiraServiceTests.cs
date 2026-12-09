@@ -222,6 +222,192 @@ public class CarteiraServiceTests
         Assert.Contains(compra, _repo.Movimentos);
     }
 
+    // ── Receber escolhendo as compras ────────────────────────────────────────
+
+    private MovimentoCarteira CompraNoDia(Cliente c, decimal valor, int diasAtras)
+    {
+        var m = MovimentoCarteira.DeCompra(_loja, c.Id, Guid.NewGuid(), valor, DateTime.UtcNow.Date.AddDays(-diasAtras));
+        _repo.Movimentos.Add(m);
+        return m;
+    }
+
+    private static T Ler<T>(object? o, string nome) => (T)o!.GetType().GetProperty(nome)!.GetValue(o)!;
+
+    private async Task<List<(Guid VendaId, decimal EmAberto)>> EmAbertoAsync(Cliente c)
+    {
+        var r = await Servico().ObterAsync(_loja, c.Id);
+        return Ler<IEnumerable<object>>(r.Valor, "emAberto").Select(x => (Ler<Guid>(x, "VendaId"), Ler<decimal>(x, "EmAberto"))).ToList();
+    }
+
+    [Fact]
+    public async Task Receber_escolhendo_compras_abate_so_elas_e_guarda_a_escolha_no_pagamento()
+    {
+        var c = NovoCliente();
+        var velha = CompraNoDia(c, 100m, 10); var b = CompraNoDia(c, 50m, 5); var d = CompraNoDia(c, 70m, 2);
+
+        var r = await Servico().ReceberAsync(_loja, c.Id, Recebimento(120m) with { VendasIds = [d.VendaId!.Value, b.VendaId!.Value] });
+
+        Assert.Equal(TipoResultado.Ok, r.Tipo);
+        var pagamento = Assert.Single(_repo.Movimentos, m => !m.EhCompra());
+        Assert.Equal([d.VendaId!.Value, b.VendaId!.Value], pagamento.VendasIds);
+        Assert.Equal([(velha.VendaId!.Value, 100m)], await EmAbertoAsync(c));   // a mais antiga continua devendo, as 2 escolhidas quitaram
+        Assert.Equal(1, _repo.Salvamentos);
+    }
+
+    [Fact]
+    public async Task Receber_sem_escolher_continua_pagando_as_mais_antigas_primeiro()
+    {
+        var c = NovoCliente();
+        var velha = CompraNoDia(c, 100m, 10); var nova = CompraNoDia(c, 50m, 2);
+
+        await Servico().ReceberAsync(_loja, c.Id, Recebimento(120m));
+
+        Assert.Null(Assert.Single(_repo.Movimentos, m => !m.EhCompra()).VendasIds);
+        Assert.Equal([(nova.VendaId!.Value, 30m)], await EmAbertoAsync(c));
+        Assert.NotNull(velha);
+    }
+
+    [Fact]
+    public async Task Receber_com_lista_vazia_e_igual_a_sem_escolha()
+    {
+        var c = NovoCliente();
+        CompraNoDia(c, 100m, 10); var nova = CompraNoDia(c, 50m, 2);
+
+        await Servico().ReceberAsync(_loja, c.Id, Recebimento(100m) with { VendasIds = [] });
+
+        Assert.Null(Assert.Single(_repo.Movimentos, m => !m.EhCompra()).VendasIds);
+        Assert.Equal([(nova.VendaId!.Value, 50m)], await EmAbertoAsync(c));
+    }
+
+    [Fact]
+    public async Task Receber_parte_de_uma_compra_escolhida_deixa_o_resto_nela()
+    {
+        var c = NovoCliente();
+        CompraNoDia(c, 100m, 10); var b = CompraNoDia(c, 80m, 2);
+
+        await Servico().ReceberAsync(_loja, c.Id, Recebimento(30m) with { VendasIds = [b.VendaId!.Value] });
+
+        Assert.Equal(2, (await EmAbertoAsync(c)).Count);
+        Assert.Equal(50m, (await EmAbertoAsync(c)).Single(x => x.VendaId == b.VendaId).EmAberto);
+    }
+
+    [Fact]
+    public async Task Receber_mais_que_o_que_falta_nas_escolhidas_e_recusado_e_nao_grava_nada()
+    {
+        var c = NovoCliente();
+        CompraNoDia(c, 100m, 10); var b = CompraNoDia(c, 50m, 2);
+
+        var r = await Servico().ReceberAsync(_loja, c.Id, Recebimento(50.01m) with { VendasIds = [b.VendaId!.Value] });
+
+        Assert.Equal(TipoResultado.Invalido, r.Tipo);
+        Assert.Equal("O valor passa do que falta nas compras escolhidas (R$ 50,00). Diminua o valor ou marque mais compras.", r.Mensagem);
+        Assert.Equal(0, _repo.Salvamentos);
+        Assert.Empty(_repo.Entradas);
+        Assert.DoesNotContain(_repo.Movimentos, m => !m.EhCompra());
+    }
+
+    [Fact]
+    public async Task Receber_escolhendo_compra_ja_quitada_de_outro_cliente_ou_inexistente_e_recusado()
+    {
+        var c = NovoCliente(); var outro = NovoCliente();
+        var minha = CompraNoDia(c, 100m, 5); CompraNoDia(c, 40m, 4);
+        var doOutro = CompraNoDia(outro, 100m, 3);
+        await Servico().ReceberAsync(_loja, c.Id, Recebimento(100m) with { VendasIds = [minha.VendaId!.Value] });   // quita a "minha"
+        var salvamentos = _repo.Salvamentos;
+
+        var quitada = await Servico().ReceberAsync(_loja, c.Id, Recebimento(10m) with { VendasIds = [minha.VendaId!.Value] });
+        var alheia = await Servico().ReceberAsync(_loja, c.Id, Recebimento(10m) with { VendasIds = [doOutro.VendaId!.Value] });
+        var inexistente = await Servico().ReceberAsync(_loja, c.Id, Recebimento(10m) with { VendasIds = [Guid.NewGuid()] });
+
+        Assert.All(new[] { quitada, alheia, inexistente }, x => Assert.Equal(
+            (TipoResultado.Invalido, "Uma das compras escolhidas não está em aberto para este cliente."), (x.Tipo, x.Mensagem)));
+        Assert.Equal(salvamentos, _repo.Salvamentos);
+    }
+
+    [Fact]
+    public async Task Receber_escolhendo_continua_respeitando_o_saldo_e_a_forma()
+    {
+        var c = NovoCliente();
+        var a = CompraNoDia(c, 100m, 2);
+
+        var semValor = await Servico().ReceberAsync(_loja, c.Id, Recebimento(0m) with { VendasIds = [a.VendaId!.Value] });
+        var formaRuim = await Servico().ReceberAsync(_loja, c.Id, Recebimento(10m, "cheque") with { VendasIds = [a.VendaId!.Value] });
+
+        Assert.Equal(TipoResultado.Invalido, semValor.Tipo);
+        Assert.Equal("Forma de pagamento inválida.", formaRuim.Mensagem);
+        Assert.Equal(0, _repo.Salvamentos);
+    }
+
+    [Fact]
+    public async Task Desfazer_um_recebimento_escolhido_devolve_a_divida_nas_compras_certas()
+    {
+        var c = NovoCliente();
+        var a = CompraNoDia(c, 100m, 10); var b = CompraNoDia(c, 50m, 5); var d = CompraNoDia(c, 70m, 2);
+        var r = await Servico().ReceberAsync(_loja, c.Id, Recebimento(120m) with { VendasIds = [b.VendaId!.Value, d.VendaId!.Value] });
+        var id = Ler<Guid>(r.Valor, "id");
+        Assert.Equal([(a.VendaId!.Value, 100m)], await EmAbertoAsync(c));
+
+        var desfeito = await Servico().DesfazerRecebimentoAsync(_loja, c.Id, id);
+
+        Assert.Equal(TipoResultado.Ok, desfeito.Tipo);
+        Assert.Equal(220m, Ler<decimal>(desfeito.Valor, "saldo"));
+        Assert.Equal([(a.VendaId.Value, 100m), (b.VendaId.Value, 50m), (d.VendaId.Value, 70m)], await EmAbertoAsync(c));
+    }
+
+    [Fact]
+    public async Task Pagamentos_antigos_sem_escolha_dao_o_mesmo_em_aberto_de_sempre()
+    {
+        var c = NovoCliente();
+        var a = CompraNoDia(c, 100m, 10); var b = CompraNoDia(c, 50m, 5);
+        _repo.Movimentos.Add(MovimentoCarteira.DePagamento(_loja, c.Id, 130m, "pix", null, DateTime.UtcNow.Date.AddHours(12), Guid.NewGuid()));
+
+        Assert.Equal([(b.VendaId!.Value, 20m)], await EmAbertoAsync(c));
+        Assert.NotNull(a);
+    }
+
+    [Fact]
+    public async Task Movimentacao_mostra_o_que_cada_recebimento_escolhido_abateu()
+    {
+        var c = NovoCliente();
+        var a = CompraNoDia(c, 100m, 10); var b = CompraNoDia(c, 50m, 5);
+        await Servico().ReceberAsync(_loja, c.Id, Recebimento(50m) with { VendasIds = [b.VendaId!.Value] });
+
+        var r = await Servico().MovimentacaoAsync(_loja);
+
+        var vendas = Ler<IEnumerable<object>>(r.Valor, "vendas").ToList();
+        Assert.Equal(100m, Ler<decimal>(vendas.Single(v => Ler<Guid>(v, "vendaId") == a.VendaId), "emAberto"));
+        Assert.Equal(0m, Ler<decimal>(vendas.Single(v => Ler<Guid>(v, "vendaId") == b.VendaId), "emAberto"));
+        var abateu = Ler<IEnumerable<object>>(Ler<IEnumerable<object>>(r.Valor, "recebimentos").Single(), "abateu").Single();
+        Assert.Equal(b.VendaId, Ler<Guid>(abateu, "vendaId"));
+    }
+
+    [Fact]
+    public async Task Excluir_venda_escolhida_num_recebimento_e_bloqueado_ate_desfazer_o_recebimento()
+    {
+        var c = NovoCliente();
+        CompraNoDia(c, 100m, 10); var b = CompraNoDia(c, 50m, 5);
+        var r = await Servico().ReceberAsync(_loja, c.Id, Recebimento(50m) with { VendasIds = [b.VendaId!.Value] });
+
+        var bloqueada = await Servico().RemoverCompraDaVendaAsync(_loja, b.VendaId.Value);
+        Assert.Contains("foi escolhida num recebimento", bloqueada);
+        Assert.Contains(b, _repo.Movimentos);
+
+        await Servico().DesfazerRecebimentoAsync(_loja, c.Id, Ler<Guid>(r.Valor, "id"));
+        Assert.Null(await Servico().RemoverCompraDaVendaAsync(_loja, b.VendaId.Value));
+        Assert.DoesNotContain(b, _repo.Movimentos);
+    }
+
+    [Fact]
+    public async Task Excluir_venda_em_aberto_continua_permitido_mesmo_com_recebimento_escolhido_de_outra()
+    {
+        var c = NovoCliente();
+        var velha = CompraNoDia(c, 100m, 10); var b = CompraNoDia(c, 50m, 5);
+        await Servico().ReceberAsync(_loja, c.Id, Recebimento(50m) with { VendasIds = [b.VendaId!.Value] });
+
+        Assert.Null(await Servico().RemoverCompraDaVendaAsync(_loja, velha.VendaId!.Value));
+        Assert.Empty(await EmAbertoAsync(c));
+    }
+
     // ── Limite ───────────────────────────────────────────────────────────────
 
     [Fact]
