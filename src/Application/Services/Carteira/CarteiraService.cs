@@ -15,6 +15,17 @@ public class CarteiraService(ICarteiraRepository repositorio)
 
     public Task<decimal> SaldoAsync(Guid lojaId, Guid clienteId) => repositorio.SaldoAsync(lojaId, clienteId);
 
+    // Quem pagou o quê, para os lançamentos de UM cliente: respeita as compras que cada pagamento escolheu quitar
+    private static (List<RegrasCarteira.CompraAlocada> Compras, List<RegrasCarteira.PagamentoAlocado> Pagamentos) Alocar(IEnumerable<MovimentoCarteira> movimentos)
+    {
+        var lista = movimentos.ToList();
+        var compras = lista.Where(m => m.EhCompra() && m.VendaId.HasValue)
+            .Select(m => new RegrasCarteira.CompraParaAlocar(m.VendaId!.Value, m.Data, m.CriadoEm, m.Valor));
+        var pagamentos = lista.Where(m => !m.EhCompra())
+            .Select(m => new RegrasCarteira.PagamentoParaAlocar(m.Id, m.Data, m.CriadoEm, m.Valor, m.FormaPagamento ?? "", m.VendasIds));
+        return RegrasCarteira.AlocarPagamentos(compras, pagamentos);
+    }
+
     // Saldo pelo id do cliente (o id já é único em todas as lojas): usado na listagem/cadastro de clientes
     public Task<decimal> SaldoPorClienteAsync(Guid clienteId) => repositorio.SaldoPorClienteAsync(clienteId);
 
@@ -43,6 +54,10 @@ public class CarteiraService(ICarteiraRepository repositorio)
     {
         var compra = await repositorio.ObterCompraDaVendaAsync(lojaId, vendaId);
         if (compra is null) return null;
+
+        var movimentos = await repositorio.ListarMovimentosDoClienteAsync(lojaId, compra.ClienteId);
+        if (movimentos.Any(m => !m.EhCompra() && m.VendasIds != null && m.VendasIds.Contains(vendaId)))
+            return "Não é possível excluir: esta venda foi escolhida num recebimento da carteira. Desfaça o recebimento na carteira do cliente antes.";
 
         var saldo = await SaldoAsync(lojaId, compra.ClienteId);
         if (saldo - compra.Valor < 0)
@@ -113,10 +128,11 @@ public class CarteiraService(ICarteiraRepository repositorio)
         }
         extrato.Reverse();
 
-        var totalPago = movimentos.Where(m => !m.EhCompra()).Sum(m => m.Valor);
-        var compras = movimentos.Where(m => m.EhCompra()).Select(m => (m.VendaId ?? Guid.Empty, m.Data, m.Valor));
-        var emAberto = RegrasCarteira.ComprasEmAberto(compras, totalPago)
-            .Select(c => new { c.VendaId, c.Data, c.Valor, c.EmAberto })
+        var (comprasAlocadas, _) = Alocar(movimentos);
+        var dataDaVenda = movimentos.Where(m => m.EhCompra() && m.VendaId.HasValue).GroupBy(m => m.VendaId!.Value).ToDictionary(g => g.Key, g => g.First().Data);
+        var emAberto = comprasAlocadas
+            .Where(c => c.EmAberto > 0)
+            .Select(c => new { c.VendaId, Data = dataDaVenda[c.VendaId], c.Valor, c.EmAberto })
             .ToList();
 
         var saldo = acumulado;
@@ -161,11 +177,7 @@ public class CarteiraService(ICarteiraRepository repositorio)
         // cada cliente tem a sua própria fila: o pagamento de um não quita a compra de outro
         foreach (var grupo in movimentos.GroupBy(m => m.ClienteId))
         {
-            var compras = grupo.Where(m => m.EhCompra() && m.VendaId.HasValue)
-                .Select(m => new RegrasCarteira.CompraParaAlocar(m.VendaId!.Value, m.Data, m.CriadoEm, m.Valor));
-            var pagamentos = grupo.Where(m => !m.EhCompra())
-                .Select(m => new RegrasCarteira.PagamentoParaAlocar(m.Id, m.Data, m.CriadoEm, m.Valor, m.FormaPagamento ?? ""));
-            var (comprasAlocadas, pagamentosAlocados) = RegrasCarteira.AlocarPagamentos(compras, pagamentos);
+            var (comprasAlocadas, pagamentosAlocados) = Alocar(grupo);
             var nome = nomes.GetValueOrDefault(grupo.Key, "");
 
             foreach (var c in comprasAlocadas)
@@ -217,6 +229,15 @@ public class CarteiraService(ICarteiraRepository repositorio)
         var erro = RegrasCarteira.ValidarRecebimento(saldo, req.Valor, req.FormaPagamento, dia, DateTime.UtcNow);
         if (erro != null) return Resultado.Invalido(erro);
 
+        // Se o cliente escolheu quais compras está pagando, elas precisam estar em aberto e comportar o valor
+        var escolhidas = req.VendasIds?.Distinct().ToList() ?? [];
+        if (escolhidas.Count > 0)
+        {
+            var (compras, _) = Alocar(await repositorio.ListarMovimentosDoClienteAsync(lojaId.Value, clienteId));
+            erro = RegrasCarteira.ValidarVendasEscolhidas(escolhidas, compras.Select(c => (c.VendaId, c.EmAberto)), req.Valor);
+            if (erro != null) return Resultado.Invalido(erro);
+        }
+
         var dataUtc = DateTime.SpecifyKind(dia, DateTimeKind.Utc).AddHours(12);
         var rotuloForma = req.FormaPagamento switch { "pix" => "Pix", "dinheiro" => "Dinheiro", "credito" => "Crédito", _ => "Débito" };
         var observacaoCaixa = $"Recebimento da carteira — {cliente.Nome} ({rotuloForma})" +
@@ -246,7 +267,7 @@ public class CarteiraService(ICarteiraRepository repositorio)
         }
         repositorio.Adicionar(entradaCaixa);
 
-        var pagamento = MovimentoCarteira.DePagamento(lojaId.Value, clienteId, req.Valor, req.FormaPagamento, req.Observacao, dataUtc, entradaCaixa.Id);
+        var pagamento = MovimentoCarteira.DePagamento(lojaId.Value, clienteId, req.Valor, req.FormaPagamento, req.Observacao, dataUtc, entradaCaixa.Id, escolhidas);
         repositorio.Adicionar(pagamento);
         await repositorio.SalvarAsync();
 

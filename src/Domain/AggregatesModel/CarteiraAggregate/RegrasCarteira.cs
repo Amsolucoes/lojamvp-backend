@@ -39,6 +39,22 @@ public static class RegrasCarteira
         return null;
     }
 
+    // Quando o cliente escolhe quais compras está pagando: todas precisam estar em aberto e o valor não pode passar do que falta nelas.
+    // `emAberto` são as compras do cliente que ainda têm saldo a pagar. Sem escolha (lista vazia) não há o que validar.
+    public static string? ValidarVendasEscolhidas(IReadOnlyCollection<Guid> escolhidas, IEnumerable<(Guid VendaId, decimal EmAberto)> emAberto, decimal valor)
+    {
+        var ids = escolhidas.Distinct().ToList();
+        if (ids.Count == 0) return null;
+
+        var faltaPorVenda = emAberto.Where(c => c.EmAberto > 0).ToDictionary(c => c.VendaId, c => c.EmAberto);
+        if (ids.Any(id => !faltaPorVenda.ContainsKey(id))) return "Uma das compras escolhidas não está em aberto para este cliente.";
+
+        var faltaNasEscolhidas = ids.Sum(id => faltaPorVenda[id]);
+        if (valor > faltaNasEscolhidas)
+            return $"O valor passa do que falta nas compras escolhidas ({Dinheiro(faltaNasEscolhidas)}). Diminua o valor ou marque mais compras.";
+        return null;
+    }
+
     // Quanto da venda foi para a carteira. O caixa manda as formas em JSON: [{ "forma": "pix", "valor": 50 }, { "forma": "carteira", "valor": 70 }].
     // Sem JSON legível, vale a forma principal: "carteira" = a venda inteira.
     public static decimal ValorNaCarteira(string? formasJson, string formaPrincipal, decimal valorDevido)
@@ -82,11 +98,13 @@ public static class RegrasCarteira
     }
 
     // ── Quem pagou o quê ─────────────────────────────────────────────────────
-    // Cada pagamento quita as compras mais antigas primeiro (como um extrato). Daqui sai, para cada venda na carteira,
+    // Cada pagamento quita as compras mais antigas primeiro (como um extrato) — a não ser que tenha escolhido as compras
+    // que está pagando: aí abate primeiro as escolhidas (da mais antiga para a mais nova) e, se sobrar valor (dado torto,
+    // ex.: recebimento retroativo), o resto segue as mais antigas, para o saldo do cliente sempre fechar. Daqui sai, para cada venda na carteira,
     // quanto ainda está em aberto e por qual forma/dia foi sendo paga — o fluxo de caixa mostra isso como "Carteira → Pix".
 
     public record CompraParaAlocar(Guid VendaId, DateTime Data, DateTime CriadoEm, decimal Valor);
-    public record PagamentoParaAlocar(Guid Id, DateTime Data, DateTime CriadoEm, decimal Valor, string Forma);
+    public record PagamentoParaAlocar(Guid Id, DateTime Data, DateTime CriadoEm, decimal Valor, string Forma, IReadOnlyCollection<Guid>? Vendas = null);
     public record PartePaga(Guid PagamentoId, DateTime Data, string Forma, decimal Valor);
     public record CompraAlocada(Guid VendaId, decimal Valor, decimal EmAberto, List<PartePaga> Pagamentos);
     public record PagamentoAlocado(Guid PagamentoId, List<(Guid VendaId, decimal Valor)> Abateu);
@@ -104,14 +122,21 @@ public static class RegrasCarteira
         {
             var sobra = pg.Valor;
             var abateu = new List<(Guid, decimal)>();
-            for (var i = 0; i < fila.Count && sobra > 0; i++)
+            var escolhidas = pg.Vendas is { Count: > 0 } ? pg.Vendas.ToHashSet() : null;
+
+            // 1ª passada: só as compras escolhidas (a fila já está da mais antiga para a mais nova); 2ª: todas, as mais antigas primeiro
+            for (var passada = escolhidas is null ? 1 : 0; passada < 2; passada++)
             {
-                if (fila[i].Restante <= 0) continue;
-                var parte = Math.Min(sobra, fila[i].Restante);
-                fila[i] = (fila[i].Compra, fila[i].Restante - parte, fila[i].Partes);
-                fila[i].Partes.Add(new PartePaga(pg.Id, pg.Data, pg.Forma, parte));
-                abateu.Add((fila[i].Compra.VendaId, parte));
-                sobra -= parte;
+                for (var i = 0; i < fila.Count && sobra > 0; i++)
+                {
+                    if (fila[i].Restante <= 0) continue;
+                    if (passada == 0 && !escolhidas!.Contains(fila[i].Compra.VendaId)) continue;
+                    var parte = Math.Min(sobra, fila[i].Restante);
+                    fila[i] = (fila[i].Compra, fila[i].Restante - parte, fila[i].Partes);
+                    fila[i].Partes.Add(new PartePaga(pg.Id, pg.Data, pg.Forma, parte));
+                    abateu.Add((fila[i].Compra.VendaId, parte));
+                    sobra -= parte;
+                }
             }
             pagamentosAlocados.Add(new PagamentoAlocado(pg.Id, abateu));
         }

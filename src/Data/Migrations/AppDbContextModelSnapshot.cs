@@ -2193,6 +2193,10 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("venda_id");
 
+                    b.Property<Guid[]>("VendasIds")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("vendas_ids");
+
                     b.HasKey("Id")
                         .HasName("p_k_movimentos_carteira");
 

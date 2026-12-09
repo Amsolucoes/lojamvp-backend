@@ -667,4 +667,125 @@ public class CarteiraApiTests(ApiFixture api)
         var pagamento = (await Carteira(c)).GetProperty("movimentos").EnumerateArray().Single(m => m.GetProperty("tipo").GetString() == "pagamento");
         Assert.Equal(meioDia, pagamento.GetProperty("data").GetDateTime().ToUniversalTime());
     }
+
+    // ── Receber escolhendo quais compras estão sendo pagas ───────────────────
+
+    private static Task<Resposta> ReceberEscolhendo(Cenario c, decimal valor, IEnumerable<Guid> vendas, string forma = "pix", Guid? cliente = null) =>
+        c.Loja.Painel.Post($"/api/clientes/{cliente ?? c.ClienteId}/carteira/pagamentos",
+            new { valor, formaPagamento = forma, data = (string?)null, observacao = (string?)null, contaBancariaId = (Guid?)null, vendasIds = vendas.ToArray() });
+
+    private static async Task<Dictionary<Guid, decimal>> EmAberto(Cenario c, Guid? cliente = null) =>
+        (await Carteira(c, cliente)).GetProperty("emAberto").EnumerateArray()
+            .ToDictionary(e => e.GetProperty("vendaId").GetGuid(), e => e.GetProperty("emAberto").GetDecimal());
+
+    private static async Task<Guid> VenderEPegarId(Cenario c, Guid? cliente = null) =>
+        (await Vender(c, cliente: cliente)).Json.GetProperty("id").GetGuid();
+
+    [FatoIntegracao]
+    public async Task Receber_so_as_compras_escolhidas_deixa_a_mais_antiga_em_aberto_e_desfazer_devolve_a_divida()
+    {
+        var c = await PrepararAsync();
+        var v1 = await VenderEPegarId(c); var v2 = await VenderEPegarId(c); var v3 = await VenderEPegarId(c);
+
+        var recebido = await ReceberEscolhendo(c, 200m, [v3, v2]);
+
+        recebido.DeveSerSucesso();
+        Assert.Equal(100m, (await Carteira(c)).GetProperty("saldo").GetDecimal());
+        Assert.Equal(new Dictionary<Guid, decimal> { [v1] = 100m }, await EmAberto(c));
+
+        // fluxo de caixa: o recebimento mostra que abateu a v2 e a v3 (e a v1 segue devendo)
+        var mov = (await c.Loja.Painel.Get("/api/carteira/movimentacao")).Json;
+        var rec = mov.GetProperty("recebimentos").EnumerateArray().Single();
+        Assert.Equal(new[] { v2, v3 }.Order(), rec.GetProperty("abateu").EnumerateArray().Select(a => a.GetProperty("vendaId").GetGuid()).Order());
+        Assert.Equal(100m, mov.GetProperty("vendas").EnumerateArray().Single(v => v.GetProperty("vendaId").GetGuid() == v1).GetProperty("emAberto").GetDecimal());
+
+        (await c.Loja.Painel.Delete($"/api/clientes/{c.ClienteId}/carteira/pagamentos/{recebido.Json.GetProperty("id").GetGuid()}")).DeveSerSucesso();
+        Assert.Equal(new Dictionary<Guid, decimal> { [v1] = 100m, [v2] = 100m, [v3] = 100m }, await EmAberto(c));
+        Assert.Equal(300m, (await Carteira(c)).GetProperty("saldo").GetDecimal());
+    }
+
+    [FatoIntegracao]
+    public async Task Receber_escolhendo_e_depois_sem_escolher_a_segunda_vai_nas_mais_antigas_que_sobraram()
+    {
+        var c = await PrepararAsync();
+        var v1 = await VenderEPegarId(c); var v2 = await VenderEPegarId(c); var v3 = await VenderEPegarId(c);
+        (await ReceberEscolhendo(c, 100m, [v2])).DeveSerSucesso();
+
+        (await Receber(c, 150m)).DeveSerSucesso();   // sem escolha: v1 inteira + 50 da v3
+
+        Assert.Equal(new Dictionary<Guid, decimal> { [v3] = 50m }, await EmAberto(c));
+        Assert.Equal(50m, (await Carteira(c)).GetProperty("saldo").GetDecimal());
+    }
+
+    [FatoIntegracao]
+    public async Task Receber_pedaco_de_uma_compra_escolhida_so_abate_ela()
+    {
+        var c = await PrepararAsync();
+        var v1 = await VenderEPegarId(c); var v2 = await VenderEPegarId(c);
+
+        (await ReceberEscolhendo(c, 30m, [v2])).DeveSerSucesso();
+
+        Assert.Equal(new Dictionary<Guid, decimal> { [v1] = 100m, [v2] = 70m }, await EmAberto(c));
+    }
+
+    [FatoIntegracao]
+    public async Task Receber_mais_que_o_que_falta_nas_escolhidas_e_recusado_com_400()
+    {
+        var c = await PrepararAsync();
+        await VenderEPegarId(c); var v2 = await VenderEPegarId(c);
+
+        var r = await ReceberEscolhendo(c, 100.01m, [v2]);
+
+        Assert.Equal(400, r.Codigo);
+        Assert.Equal("O valor passa do que falta nas compras escolhidas (R$ 100,00). Diminua o valor ou marque mais compras.", r.Erro);
+        Assert.Equal(200m, (await Carteira(c)).GetProperty("saldo").GetDecimal());
+        Assert.Equal(0, (await c.Loja.Painel.Get("/api/movimentos-caixa")).Json.GetArrayLength());
+    }
+
+    [FatoIntegracao]
+    public async Task Receber_escolhendo_compra_de_outro_cliente_ou_de_outra_loja_e_recusado()
+    {
+        var c = await PrepararAsync(nomeCliente: "Maria");
+        var joao = (await c.Loja.Painel.Post("/api/clientes", new { nome = "João", telefone = "67922220000" })).Json.GetProperty("id").GetGuid();
+        await VenderEPegarId(c);
+        var vendaJoao = await VenderEPegarId(c, joao);
+        var outraLoja = await PrepararAsync();
+        var vendaOutraLoja = await VenderEPegarId(outraLoja);
+
+        var doJoao = await ReceberEscolhendo(c, 10m, [vendaJoao]);
+        var daOutraLoja = await ReceberEscolhendo(c, 10m, [vendaOutraLoja]);
+
+        Assert.Equal((400, "Uma das compras escolhidas não está em aberto para este cliente."), (doJoao.Codigo, doJoao.Erro));
+        Assert.Equal(400, daOutraLoja.Codigo);
+        Assert.Equal(100m, (await Carteira(c)).GetProperty("saldo").GetDecimal());
+        Assert.Equal(100m, (await Carteira(outraLoja)).GetProperty("saldo").GetDecimal());
+    }
+
+    [FatoIntegracao]
+    public async Task Venda_escolhida_num_recebimento_so_pode_ser_excluida_depois_de_desfazer_o_recebimento()
+    {
+        var c = await PrepararAsync();
+        var v1 = await VenderEPegarId(c); var v2 = await VenderEPegarId(c);
+        var recebido = await ReceberEscolhendo(c, 100m, [v2]);
+
+        var bloqueada = await c.Loja.Painel.Delete($"/api/vendas/{v2}");
+        Assert.Equal(400, bloqueada.Codigo);
+        Assert.Contains("foi escolhida num recebimento", bloqueada.Erro);
+
+        await c.Loja.Painel.Delete($"/api/clientes/{c.ClienteId}/carteira/pagamentos/{recebido.Json.GetProperty("id").GetGuid()}");
+        Assert.Equal(200, (await c.Loja.Painel.Delete($"/api/vendas/{v2}")).Codigo);
+        Assert.Equal(new Dictionary<Guid, decimal> { [v1] = 100m }, await EmAberto(c));
+    }
+
+    [FatoIntegracao]
+    public async Task Pagamento_antigo_sem_vendas_escolhidas_continua_valendo_como_antes()
+    {
+        var c = await PrepararAsync();
+        var v1 = await VenderEPegarId(c); var v2 = await VenderEPegarId(c);
+
+        (await Receber(c, 130m)).DeveSerSucesso();
+
+        Assert.Equal(new Dictionary<Guid, decimal> { [v2] = 70m }, await EmAberto(c));
+        Assert.NotEqual(Guid.Empty, v1);
+    }
 }

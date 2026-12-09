@@ -188,6 +188,25 @@ public class MovimentoCarteiraTests
         var m = MovimentoCarteira.DePagamento(Guid.NewGuid(), Guid.NewGuid(), 50m, "pix", "   ", DateTime.UtcNow, Guid.NewGuid());
         Assert.Null(m.Observacao);
     }
+
+    [Fact]
+    public void Pagamento_sem_vendas_escolhidas_nao_guarda_lista()
+    {
+        var m = MovimentoCarteira.DePagamento(Guid.NewGuid(), Guid.NewGuid(), 50m, "pix", null, DateTime.UtcNow, Guid.NewGuid());
+        var vazio = MovimentoCarteira.DePagamento(Guid.NewGuid(), Guid.NewGuid(), 50m, "pix", null, DateTime.UtcNow, Guid.NewGuid(), []);
+
+        Assert.Null(m.VendasIds);
+        Assert.Null(vazio.VendasIds);   // lista vazia = "sem escolha" = mais antigas primeiro
+    }
+
+    [Fact]
+    public void Pagamento_guarda_as_vendas_escolhidas_sem_repetir()
+    {
+        var a = Guid.NewGuid(); var b = Guid.NewGuid();
+        var m = MovimentoCarteira.DePagamento(Guid.NewGuid(), Guid.NewGuid(), 50m, "pix", null, DateTime.UtcNow, Guid.NewGuid(), [a, b, a]);
+
+        Assert.Equal([a, b], m.VendasIds);
+    }
 }
 
 public class AlocacaoDePagamentosTests
@@ -258,5 +277,163 @@ public class AlocacaoDePagamentosTests
         // o pagamento é gravado ao meio-dia do dia; a compra tem a hora exata (depois do meio-dia): a ordem é por dia
         var (compras, _) = RegrasCarteira.AlocarPagamentos([Compra(3, 100m)], [Pagamento(3, 100m)]);
         Assert.Equal(0m, compras.Single().EmAberto);
+    }
+    // ── Pagamento que escolhe as compras que está quitando ───────────────────
+
+    private static RegrasCarteira.PagamentoParaAlocar PagamentoEscolhendo(int dia, decimal valor, params Guid[] vendas) =>
+        Pagamento(dia, valor) with { Vendas = vendas };
+
+    [Fact]
+    public void Pagamento_escolhendo_compras_pula_as_mais_antigas()
+    {
+        var a = Compra(1, 100m); var b = Compra(2, 50m); var c = Compra(3, 70m);
+
+        var (compras, pagamentos) = RegrasCarteira.AlocarPagamentos([a, b, c], [PagamentoEscolhendo(10, 120m, b.VendaId, c.VendaId)]);
+
+        Assert.Equal(100m, compras.Single(x => x.VendaId == a.VendaId).EmAberto);   // a mais antiga NÃO foi paga
+        Assert.Equal(0m, compras.Single(x => x.VendaId == b.VendaId).EmAberto);
+        Assert.Equal(0m, compras.Single(x => x.VendaId == c.VendaId).EmAberto);
+        Assert.Equal([(b.VendaId, 50m), (c.VendaId, 70m)], pagamentos.Single().Abateu);
+    }
+
+    [Fact]
+    public void Entre_as_escolhidas_paga_da_mais_antiga_para_a_mais_nova_seja_qual_for_a_ordem_da_lista()
+    {
+        var a = Compra(1, 100m); var b = Compra(2, 50m);
+
+        var (compras, pagamentos) = RegrasCarteira.AlocarPagamentos([a, b], [PagamentoEscolhendo(10, 120m, b.VendaId, a.VendaId)]);
+
+        Assert.Equal([(a.VendaId, 100m), (b.VendaId, 20m)], pagamentos.Single().Abateu);
+        Assert.Equal(30m, compras.Single(x => x.VendaId == b.VendaId).EmAberto);
+    }
+
+    [Fact]
+    public void Pagamento_parcial_numa_compra_escolhida_deixa_o_resto_so_nela()
+    {
+        var a = Compra(1, 100m); var b = Compra(2, 80m);
+
+        var (compras, _) = RegrasCarteira.AlocarPagamentos([a, b], [PagamentoEscolhendo(10, 30m, b.VendaId)]);
+
+        Assert.Equal(100m, compras.Single(x => x.VendaId == a.VendaId).EmAberto);
+        Assert.Equal(50m, compras.Single(x => x.VendaId == b.VendaId).EmAberto);
+    }
+
+    [Fact]
+    public void Pagamento_sem_escolha_depois_de_um_escolhido_segue_as_mais_antigas_que_sobraram()
+    {
+        var a = Compra(1, 100m); var b = Compra(2, 50m); var c = Compra(3, 70m);
+
+        var (compras, _) = RegrasCarteira.AlocarPagamentos([a, b, c],
+            [PagamentoEscolhendo(10, 50m, b.VendaId), Pagamento(11, 120m)]);   // a de 100 e depois 20 da de 70
+
+        Assert.Equal([0m, 0m, 50m], compras.Select(x => x.EmAberto));
+    }
+
+    [Fact]
+    public void Se_a_compra_escolhida_ja_nao_comporta_o_valor_o_excedente_segue_as_mais_antigas()
+    {
+        // só acontece com dado "torto" (ex.: recebimento com data retroativa): o saldo do cliente precisa continuar fechando
+        var a = Compra(1, 100m); var b = Compra(2, 50m);
+
+        var (compras, pagamentos) = RegrasCarteira.AlocarPagamentos([a, b], [PagamentoEscolhendo(10, 80m, b.VendaId)]);
+
+        Assert.Equal([(b.VendaId, 50m), (a.VendaId, 30m)], pagamentos.Single().Abateu);
+        Assert.Equal(70m, compras.Single(x => x.VendaId == a.VendaId).EmAberto);
+        Assert.Equal(0m, compras.Single(x => x.VendaId == b.VendaId).EmAberto);
+    }
+
+    [Fact]
+    public void Venda_escolhida_que_nao_existe_mais_e_ignorada_e_vale_a_ordem_normal()
+    {
+        var a = Compra(1, 100m);
+
+        var (compras, pagamentos) = RegrasCarteira.AlocarPagamentos([a], [PagamentoEscolhendo(10, 40m, Guid.NewGuid())]);
+
+        Assert.Equal(60m, compras.Single().EmAberto);
+        Assert.Equal([(a.VendaId, 40m)], pagamentos.Single().Abateu);
+    }
+
+    [Fact]
+    public void Lista_vazia_de_vendas_se_comporta_como_sem_escolha()
+    {
+        var a = Compra(1, 100m); var b = Compra(2, 50m);
+        var (compras, _) = RegrasCarteira.AlocarPagamentos([a, b], [PagamentoEscolhendo(10, 60m)]);
+        Assert.Equal([40m, 50m], compras.Select(x => x.EmAberto));
+    }
+
+    [Fact]
+    public void Pagamento_escolhido_e_guardado_com_a_forma_na_compra_certa()
+    {
+        var a = Compra(1, 100m); var b = Compra(2, 50m);
+        var pg = PagamentoEscolhendo(10, 50m, b.VendaId);
+
+        var (compras, _) = RegrasCarteira.AlocarPagamentos([a, b], [pg]);
+
+        Assert.Empty(compras.Single(x => x.VendaId == a.VendaId).Pagamentos);
+        Assert.Equal(pg.Id, compras.Single(x => x.VendaId == b.VendaId).Pagamentos.Single().PagamentoId);
+    }
+
+    [Fact]
+    public void Desfazer_o_pagamento_escolhido_devolve_a_divida_nas_compras_certas()
+    {
+        var a = Compra(1, 100m); var b = Compra(2, 50m); var c = Compra(3, 70m);
+        var escolhido = PagamentoEscolhendo(10, 50m, c.VendaId);
+        var fifo = Pagamento(11, 100m);
+
+        var (antes, _) = RegrasCarteira.AlocarPagamentos([a, b, c], [escolhido, fifo]);
+        var (depois, _) = RegrasCarteira.AlocarPagamentos([a, b, c], [fifo]);   // o escolhido foi desfeito
+
+        Assert.Equal([0m, 50m, 20m], antes.Select(x => x.EmAberto));   // a escolhida (c) pagou 50; a sem escolha quitou a "a"
+        Assert.Equal([0m, 50m, 70m], depois.Select(x => x.EmAberto));
+    }
+
+    [Fact]
+    public void Dados_antigos_sem_escolha_dao_o_mesmo_resultado_de_antes()
+    {
+        var a = Compra(1, 100m); var b = Compra(5, 50m);
+        var pagamentos = new[] { Pagamento(6, 30m), Pagamento(7, 90m) };
+
+        var (compras, _) = RegrasCarteira.AlocarPagamentos([b, a], pagamentos);
+        var antigo = RegrasCarteira.ComprasEmAberto([(a.VendaId, a.Data, a.Valor), (b.VendaId, b.Data, b.Valor)], 120m);
+
+        Assert.Equal(antigo.Select(x => (x.VendaId, x.EmAberto)), compras.Where(x => x.EmAberto > 0).Select(x => (x.VendaId, x.EmAberto)));
+    }
+}
+
+public class ValidacaoDeVendasEscolhidasTests
+{
+    private static readonly Guid A = Guid.NewGuid(), B = Guid.NewGuid(), C = Guid.NewGuid();
+    private static (Guid, decimal)[] EmAberto => [(A, 100m), (B, 50m), (C, 30m)];
+
+    [Fact]
+    public void Sem_escolha_nao_ha_o_que_validar() =>
+        Assert.Null(RegrasCarteira.ValidarVendasEscolhidas([], EmAberto, 999m));
+
+    [Fact]
+    public void Valor_dentro_do_que_falta_nas_escolhidas_passa()
+    {
+        Assert.Null(RegrasCarteira.ValidarVendasEscolhidas([B, C], EmAberto, 80m));    // exatamente a soma
+        Assert.Null(RegrasCarteira.ValidarVendasEscolhidas([B, C], EmAberto, 10m));    // pagando só um pedaço
+    }
+
+    [Fact]
+    public void Valor_maior_que_o_que_falta_nas_escolhidas_e_recusado_com_mensagem_clara()
+    {
+        var erro = RegrasCarteira.ValidarVendasEscolhidas([B, C], EmAberto, 80.01m);
+        Assert.Equal("O valor passa do que falta nas compras escolhidas (R$ 80,00). Diminua o valor ou marque mais compras.", erro);
+    }
+
+    [Fact]
+    public void Compra_que_nao_esta_em_aberto_ou_nao_e_do_cliente_e_recusada()
+    {
+        var erro = RegrasCarteira.ValidarVendasEscolhidas([B, Guid.NewGuid()], EmAberto, 10m);
+        Assert.Equal("Uma das compras escolhidas não está em aberto para este cliente.", erro);
+    }
+
+    [Fact]
+    public void Compra_marcada_duas_vezes_conta_uma_so()
+    {
+        Assert.Null(RegrasCarteira.ValidarVendasEscolhidas([B, B], EmAberto, 50m));
+        Assert.NotNull(RegrasCarteira.ValidarVendasEscolhidas([B, B], EmAberto, 50.01m));
     }
 }
