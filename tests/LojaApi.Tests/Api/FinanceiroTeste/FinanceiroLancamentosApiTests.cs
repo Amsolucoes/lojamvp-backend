@@ -276,7 +276,7 @@ public class FinanceiroLancamentosApiTests(ApiFixture api)
         var r = await loja.Painel.Post($"{Rota}/lancamentos/pagar-lote", new { ids = new[] { a, b, a }, forma = "conta", contaBancariaId = destino, data = "2032-05-20T22:00:00" });
 
         Assert.Equal(200, r.Codigo);
-        Assert.Equal(["pagos", "total", "forma"], r.Json.EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["pagos", "total", "forma", "desconto", "acrescimos", "valorFinal"], r.Json.EnumerateObject().Select(x => x.Name));
         Assert.Equal((2, 30.5m, "conta"), (r.Json.GetProperty("pagos").GetInt32(), r.Json.GetProperty("total").GetDecimal(), r.Json.GetProperty("forma").GetString()!));
         foreach (var id in new[] { a, b })
         {

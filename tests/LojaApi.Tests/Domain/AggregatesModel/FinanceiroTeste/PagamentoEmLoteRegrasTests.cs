@@ -270,4 +270,79 @@ public class PagamentoEmLoteRegrasTests
         Assert.Equal([30m, 30m], r.Select(p => p.Valor));
         Assert.Equal(2, r.Count);
     }
+
+    // ── Juros, multa, taxa e desconto separados ──────────────────────────────
+
+    [Fact]
+    public void Valores_adicionais_validos_ou_zerados_sao_aceitos() =>
+        Assert.Null(PagamentoEmLoteRegras.ValidarValoresAdicionais(0, 3m, 2m, 15m, 10m));
+
+    [Theory]
+    [InlineData(-1, 0, 0, 0, 0, "O juros/multa não pode ser negativo.")]
+    [InlineData(0, -0.01, 0, 0, 0, "O juros não pode ser negativo.")]
+    [InlineData(0, 0, -1, 0, 0, "A multa não pode ser negativa.")]
+    [InlineData(0, 0, 0, -1, 0, "A taxa não pode ser negativa.")]
+    [InlineData(0, 0, 0, 0, -1, "O desconto não pode ser negativo.")]
+    public void Valor_negativo_e_recusado_com_mensagem_do_proprio_campo(double acrescimo, double juros, double multa, double taxa, double desconto, string esperado) =>
+        Assert.Equal(esperado, PagamentoEmLoteRegras.ValidarValoresAdicionais((decimal)acrescimo, (decimal)juros, (decimal)multa, (decimal)taxa, (decimal)desconto));
+
+    [Fact]
+    public void Desconto_pode_ser_igual_ao_total_das_contas() =>
+        Assert.Null(PagamentoEmLoteRegras.ValidarDesconto(100m, 100m));
+
+    [Fact]
+    public void Desconto_maior_que_o_total_das_contas_e_recusado_com_o_valor_no_texto() =>
+        Assert.Equal("O desconto não pode ser maior que o valor das contas (100.00).", PagamentoEmLoteRegras.ValidarDesconto(100.01m, 100m));
+
+    [Fact]
+    public void Desconto_zero_nunca_e_recusado() =>
+        Assert.Null(PagamentoEmLoteRegras.ValidarDesconto(0m, 0m));
+
+    [Fact]
+    public void Desconto_no_cartao_e_recusado_e_na_conta_e_aceito()
+    {
+        Assert.Equal("O desconto só vale para pagar pela conta. No cartão, ajuste o valor da conta antes de pagar.", PagamentoEmLoteRegras.ValidarDescontoNaForma(PagamentoEmLoteRegras.FormaCartao, 1m));
+        Assert.Null(PagamentoEmLoteRegras.ValidarDescontoNaForma(PagamentoEmLoteRegras.FormaCartao, 0m));
+        Assert.Null(PagamentoEmLoteRegras.ValidarDescontoNaForma(PagamentoEmLoteRegras.FormaConta, 5m));
+    }
+
+    [Fact]
+    public void Itens_adicionais_so_trazem_o_que_for_maior_que_zero_na_ordem_juros_multa_taxa()
+    {
+        var itens = PagamentoEmLoteRegras.ItensAdicionais(0, 3m, 0m, 15m);
+
+        Assert.Equal([("Juros", "Juros", 3m), ("Taxa", "Taxas", 15m)], itens.Select(i => (i.Rotulo, i.Categoria, i.Valor)));
+    }
+
+    [Fact]
+    public void Itens_adicionais_incluem_o_acrescimo_antigo_como_juros_barra_multa_e_arredondam_em_duas_casas()
+    {
+        var itens = PagamentoEmLoteRegras.ItensAdicionais(7.5m, 3.006m, 2m, 0.004m);
+
+        Assert.Equal([("Juros/multa", "Juros", 7.5m), ("Juros", "Juros", 3.01m), ("Multa", "Multas", 2m)], itens.Select(i => (i.Rotulo, i.Categoria, i.Valor)));
+    }
+
+    [Fact]
+    public void Itens_adicionais_sem_nenhum_valor_vem_vazio() =>
+        Assert.Empty(PagamentoEmLoteRegras.ItensAdicionais(0, 0, 0, 0));
+
+    [Fact]
+    public void Valor_que_sai_da_conta_e_contas_menos_desconto_mais_juros_multa_e_taxa() =>
+        Assert.Equal(120m, PagamentoEmLoteRegras.ValorFinal(130m, 30m, PagamentoEmLoteRegras.ItensAdicionais(0, 3m, 2m, 15m)));
+
+    [Fact]
+    public void Descricao_do_item_leva_o_rotulo_e_o_nome_da_conta_ou_a_quantidade()
+    {
+        Assert.Equal("Multa - Energia", PagamentoEmLoteRegras.DescricaoDoItem("Multa", ["Energia"]));
+        Assert.Equal("Desconto - 3 contas", PagamentoEmLoteRegras.DescricaoDoItem("Desconto", ["A", "B", "C"]));
+    }
+
+    [Fact]
+    public void Descricao_do_item_e_cortada_em_150_caracteres()
+    {
+        var r = PagamentoEmLoteRegras.DescricaoDoItem("Desconto", [new string('x', 300)]);
+
+        Assert.Equal(150, r.Length);
+        Assert.StartsWith("Desconto - xxx", r);
+    }
 }

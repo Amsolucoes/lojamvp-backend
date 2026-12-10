@@ -11,5 +11,6 @@ public record ToggleAvisarRequest(bool Avisar);
 public record ParcelasIdsRequest(List<Guid> Ids);
 public record ParcelasPagamentoRequest(List<Guid> Ids, bool Pago);
 public record ParcelasTotalRequest(int Total);
-public record PagarLoteRequest(List<Guid> Ids, string Forma, Guid? ContaBancariaId, Guid? CartaoId, int Parcelas = 1, DateTime? Data = null, decimal Acrescimo = 0, List<PagarDivisaoRequest>? Divisoes = null, string? FormaPagamento = null);
+public record PagarLoteRequest(List<Guid> Ids, string Forma, Guid? ContaBancariaId, Guid? CartaoId, int Parcelas = 1, DateTime? Data = null, decimal Acrescimo = 0, List<PagarDivisaoRequest>? Divisoes = null, string? FormaPagamento = null, decimal Juros = 0, decimal Multa = 0, decimal Taxa = 0, decimal Desconto = 0);
+// Acrescimo: campo antigo (juros/multa juntos), mantido para telas em cache. Juros, Multa, Taxa e Desconto são opcionais (R$); o desconto reduz o valor pago.
 public record PagarDivisaoRequest(Guid? ContaBancariaId, decimal Valor);
