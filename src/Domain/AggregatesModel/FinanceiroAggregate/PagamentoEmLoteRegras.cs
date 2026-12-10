@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace LojaApi.Domain.Financeiro;
 
-// Regras puras de "pagar contas em lote" (sem banco): acréscimo (juros/multa), datas, divisão do pagamento em mais de uma conta
+// Regras puras de "pagar contas em lote" (sem banco): desconto, juros, multa e taxa (e o acréscimo antigo "juros/multa"), datas, divisão do pagamento em mais de uma conta
 // e parcelas no cartão. O handler (Application) busca os dados, chama estas regras e grava.
 public static class PagamentoEmLoteRegras
 {
@@ -10,6 +10,9 @@ public static class PagamentoEmLoteRegras
     public const string FormaCartao = "cartao";
     public const string ModoAvulsa = "avulsa";
     public const string NomeCategoriaJuros = "Juros";
+    public const string NomeCategoriaMultas = "Multas";
+    public const string NomeCategoriaTaxas = "Taxas";
+    public const string NomeCategoriaDescontos = "Descontos obtidos";
     public const int TamanhoMaximoDaDescricao = 150;
 
     // ── Valores ──────────────────────────────────────────────────────────────
@@ -19,6 +22,43 @@ public static class PagamentoEmLoteRegras
 
     public static string? ValidarAcrescimo(decimal acrescimo) =>
         acrescimo < 0 ? "O juros/multa não pode ser negativo." : null;
+
+    // Primeiro erro entre os valores opcionais do pagamento (acréscimo antigo, juros, multa, taxa e desconto); null quando todos são zero ou positivos
+    public static string? ValidarValoresAdicionais(decimal acrescimo, decimal juros, decimal multa, decimal taxa, decimal desconto) =>
+        ValidarAcrescimo(acrescimo)
+        ?? (juros < 0 ? "O juros não pode ser negativo." : null)
+        ?? (multa < 0 ? "A multa não pode ser negativa." : null)
+        ?? (taxa < 0 ? "A taxa não pode ser negativa." : null)
+        ?? (desconto < 0 ? "O desconto não pode ser negativo." : null);
+
+    // O desconto reduz o que se paga: não pode passar do valor total das contas (valores já em duas casas)
+    public static string? ValidarDesconto(decimal desconto, decimal totalDasContas) =>
+        desconto > totalDasContas
+            ? $"O desconto não pode ser maior que o valor das contas ({totalDasContas.ToString("0.00", CultureInfo.InvariantCulture)})."
+            : null;
+
+    // No cartão não há como "devolver" dinheiro numa compra parcelada: o desconto só vale pagando pela conta
+    public static string? ValidarDescontoNaForma(string forma, decimal desconto) =>
+        forma == FormaCartao && desconto > 0
+            ? "O desconto só vale para pagar pela conta. No cartão, ajuste o valor da conta antes de pagar."
+            : null;
+
+    // Um valor a mais pago junto com as contas (juros, multa, taxa ou o acréscimo antigo) e a categoria em que ele é lançado
+    public record ItemAdicional(string Rotulo, string Categoria, decimal Valor);
+
+    // Só os que ficam maiores que zero (depois de arredondar), sempre na ordem: acréscimo antigo, juros, multa, taxa
+    public static IReadOnlyList<ItemAdicional> ItensAdicionais(decimal acrescimo, decimal juros, decimal multa, decimal taxa) =>
+        new ItemAdicional[]
+        {
+            new("Juros/multa", NomeCategoriaJuros, ArredondarValor(acrescimo)),
+            new("Juros", NomeCategoriaJuros, ArredondarValor(juros)),
+            new("Multa", NomeCategoriaMultas, ArredondarValor(multa)),
+            new("Taxa", NomeCategoriaTaxas, ArredondarValor(taxa)),
+        }.Where(i => i.Valor > 0).ToList();
+
+    // O que sai da conta bancária: valor das contas − desconto + acréscimos (juros, multa, taxa e o acréscimo antigo)
+    public static decimal ValorFinal(decimal totalDasContas, decimal desconto, IEnumerable<ItemAdicional> itens) =>
+        totalDasContas - desconto + itens.Sum(i => i.Valor);
 
     // A forma de pagamento (pix, boleto...) só vale quando se paga pela conta; no cartão a forma já é o crédito
     public static string? FormaDePagamentoGravada(string forma, string? formaNormalizada) =>
@@ -34,10 +74,13 @@ public static class PagamentoEmLoteRegras
 
     // ── Descrições ───────────────────────────────────────────────────────────
 
-    public static string DescricaoDoAcrescimo(IReadOnlyList<string> descricoesDasContas) =>
+    public static string DescricaoDoAcrescimo(IReadOnlyList<string> descricoesDasContas) => DescricaoDoItem("Juros/multa", descricoesDasContas);
+
+    // "Juros - Energia" (uma conta) ou "Juros - 3 contas"; vale para Juros, Multa, Taxa e Desconto
+    public static string DescricaoDoItem(string rotulo, IReadOnlyList<string> descricoesDasContas) =>
         Cortar(descricoesDasContas.Count == 1
-            ? $"Juros/multa - {descricoesDasContas[0]}"
-            : $"Juros/multa - {descricoesDasContas.Count} contas");
+            ? $"{rotulo} - {descricoesDasContas[0]}"
+            : $"{rotulo} - {descricoesDasContas.Count} contas");
 
     public static string DescricaoDaParte(string descricaoBase, int numero, int total) =>
         Cortar($"{descricaoBase} (parte {numero}/{total})");

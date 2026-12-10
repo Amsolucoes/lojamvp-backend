@@ -9,7 +9,10 @@ namespace LojaApi.Application.Financeiro;
 // Forma "cartao": vira compra no cartão de crédito (à vista ou parcelada), mantendo descrição, categoria e observação;
 // a conta sai de Contas a Pagar e passa a compor a fatura do cartão.
 // Divisoes (só forma "conta", uma conta avulsa): o pagamento sai de mais de uma conta bancária; a soma tem de fechar com o valor da conta.
-// Acrescimo (juros/multa/taxa pagos a mais): vira um lançamento à parte na categoria "Juros" (conta) ou uma compra à vista no mesmo cartão.
+// Juros, Multa e Taxa (e o Acrescimo antigo, "juros/multa" juntos): cada um vira um lançamento de saída à parte, já pago, na sua categoria
+// ("Juros", "Multas", "Taxas") na conta, ou uma compra à vista no mesmo cartão. Só os maiores que zero geram lançamento.
+// Desconto (só forma "conta"): lançamento de entrada já pago na categoria "Descontos obtidos"; o valor original da conta não muda.
+// Com divisão em mais de uma conta, desconto e acréscimos caem na primeira. No cartão o desconto é recusado (ver PagamentoEmLoteRegras).
 public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanceiroRepository financeiro) : ICommandHandler<PagarLoteCommand>
 {
     public async Task<Resultado<object>> HandleAsync(PagarLoteCommand command)
@@ -24,9 +27,12 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
         if (lancs.Count != ids.Count)
             return Resultado.Invalido("Alguma conta selecionada não está mais pendente. Atualize a lista e tente de novo.");
 
-        var erroAcrescimo = PagamentoEmLoteRegras.ValidarAcrescimo(req.Acrescimo);
-        if (erroAcrescimo is not null) return Resultado.Invalido(erroAcrescimo);
-        var acrescimo = PagamentoEmLoteRegras.ArredondarValor(req.Acrescimo);
+        var erroValores = PagamentoEmLoteRegras.ValidarValoresAdicionais(req.Acrescimo, req.Juros, req.Multa, req.Taxa, req.Desconto);
+        if (erroValores is not null) return Resultado.Invalido(erroValores);
+        var itens = PagamentoEmLoteRegras.ItensAdicionais(req.Acrescimo, req.Juros, req.Multa, req.Taxa);
+        var desconto = PagamentoEmLoteRegras.ArredondarValor(req.Desconto);
+        var erroDescontoForma = PagamentoEmLoteRegras.ValidarDescontoNaForma(req.Forma, desconto);
+        if (erroDescontoForma is not null) return Resultado.Invalido(erroDescontoForma);
 
         if (!LancamentosRegras.TentarNormalizarFormaPagamento(req.FormaPagamento, out var formaPagamento))
             return Resultado.Invalido("Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.");
@@ -37,6 +43,9 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
         var pagoEm = PagamentoEmLoteRegras.PagoEm(req.Data, agora);
         var total = lancs.Sum(l => l.Valor);
         var descricoes = lancs.Select(l => l.Descricao).ToList();
+        var erroDesconto = PagamentoEmLoteRegras.ValidarDesconto(desconto, total);
+        if (erroDesconto is not null) return Resultado.Invalido(erroDesconto);
+        var categorias = new Dictionary<(string, string), CategoriaFinanceira>();
 
         var divisoes = req.Divisoes ?? [];
         var erroDivisao = PagamentoEmLoteRegras.ValidarDivisao(req.Forma, divisoes.Count, lancs.Count, lancs.FirstOrDefault()?.Modo);
@@ -61,7 +70,6 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
 
             var n = partes.Count;
             var descricaoBase = original.Descricao;
-            var descricaoJuros = PagamentoEmLoteRegras.DescricaoDoAcrescimo(descricoes);
 
             original.Descricao = PagamentoEmLoteRegras.DescricaoDaParte(descricaoBase, 1, n);
             original.Valor = partes[0].Valor;
@@ -89,8 +97,7 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
                 });
             }
 
-            if (acrescimo > 0)
-                repositorio.Adicionar(await AcrescimoPagoNaContaAsync(lojaId, partes[0].ContaId, descricaoJuros, acrescimo, dataBase, pagoEm, formaPagamento));
+            await AdicionarAjustesNaContaAsync(lojaId, partes[0].ContaId, descricoes, desconto, itens, categorias, dataBase, pagoEm, formaPagamento);
         }
         else if (req.Forma == PagamentoEmLoteRegras.FormaConta)
         {
@@ -105,8 +112,7 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
                 l.FormaPagamento = formaPagamento;
             }
 
-            if (acrescimo > 0)
-                repositorio.Adicionar(await AcrescimoPagoNaContaAsync(lojaId, conta.Id, PagamentoEmLoteRegras.DescricaoDoAcrescimo(descricoes), acrescimo, dataBase, pagoEm, formaPagamento));
+            await AdicionarAjustesNaContaAsync(lojaId, conta.Id, descricoes, desconto, itens, categorias, dataBase, pagoEm, formaPagamento);
         }
         else if (req.Forma == PagamentoEmLoteRegras.FormaCartao)
         {
@@ -140,17 +146,17 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
                 repositorio.Remover(l);
             }
 
-            if (acrescimo > 0)
+            foreach (var item in itens)
             {
                 repositorio.Adicionar(new LancamentoCartao
                 {
                     LojaId = lojaId,
                     CartaoCreditoId = cartao.Id,
-                    Descricao = PagamentoEmLoteRegras.DescricaoDoAcrescimo(descricoes),
-                    Valor = acrescimo,
+                    Descricao = PagamentoEmLoteRegras.DescricaoDoItem(item.Rotulo, descricoes),
+                    Valor = item.Valor,
                     DataCompra = dataBase,
                     Modo = PagamentoEmLoteRegras.ModoAvulsa,
-                    CategoriaId = (await ObterOuCriarCategoriaJurosAsync(lojaId)).Id,
+                    CategoriaId = (await CategoriaAsync(lojaId, item.Categoria, "pagar", "💸", categorias)).Id,
                 });
             }
         }
@@ -160,31 +166,53 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
         }
 
         await repositorio.SalvarAsync();
-        return Resultado.Ok(new { pagos = lancs.Count, total, forma = req.Forma });
+        return Resultado.Ok(new { pagos = lancs.Count, total, forma = req.Forma, desconto, acrescimos = itens.Sum(i => i.Valor), valorFinal = PagamentoEmLoteRegras.ValorFinal(total, desconto, itens) });
     }
 
-    // Juros/multa pagos pela conta: um lançamento à parte, já pago, na categoria "Juros"
-    private async Task<LancamentoFinanceiro> AcrescimoPagoNaContaAsync(Guid lojaId, Guid contaId, string descricao, decimal valor, DateTime dataBase, DateTime pagoEm, string? formaPagamento) => new()
+    // Desconto (entrada) e juros/multa/taxa (saídas) pagos pela conta: um lançamento à parte, já pago, para cada valor maior que zero
+    private async Task AdicionarAjustesNaContaAsync(Guid lojaId, Guid contaId, IReadOnlyList<string> descricoes, decimal desconto,
+        IReadOnlyList<PagamentoEmLoteRegras.ItemAdicional> itens, Dictionary<(string, string), CategoriaFinanceira> categorias, DateTime dataBase, DateTime pagoEm, string? formaPagamento)
     {
-        LojaId = lojaId,
-        ContaBancariaId = contaId,
-        Tipo = "pagar",
-        Modo = PagamentoEmLoteRegras.ModoAvulsa,
-        Descricao = descricao,
-        CategoriaId = (await ObterOuCriarCategoriaJurosAsync(lojaId)).Id,
-        Valor = valor,
-        Vencimento = dataBase,
-        Status = "pago",
-        PagoEm = pagoEm,
-        FormaPagamento = formaPagamento,
-    };
+        if (desconto > 0)
+            repositorio.Adicionar(AjusteNaConta(lojaId, contaId, "receber", PagamentoEmLoteRegras.DescricaoDoItem("Desconto", descricoes), desconto,
+                (await CategoriaAsync(lojaId, PagamentoEmLoteRegras.NomeCategoriaDescontos, "receber", "🏷️", categorias)).Id, dataBase, pagoEm, formaPagamento));
 
-    // Usa a categoria "Juros" que a loja já tenha (de despesa, ou "ambos"); se não houver, cria
-    private async Task<CategoriaFinanceira> ObterOuCriarCategoriaJurosAsync(Guid lojaId)
+        foreach (var item in itens)
+            repositorio.Adicionar(AjusteNaConta(lojaId, contaId, "pagar", PagamentoEmLoteRegras.DescricaoDoItem(item.Rotulo, descricoes), item.Valor,
+                (await CategoriaAsync(lojaId, item.Categoria, "pagar", "💸", categorias)).Id, dataBase, pagoEm, formaPagamento));
+    }
+
+    private static LancamentoFinanceiro AjusteNaConta(Guid lojaId, Guid contaId, string tipo, string descricao, decimal valor, Guid categoriaId, DateTime dataBase, DateTime pagoEm, string? formaPagamento) =>
+        new()
+        {
+            LojaId = lojaId,
+            ContaBancariaId = contaId,
+            Tipo = tipo,
+            Modo = PagamentoEmLoteRegras.ModoAvulsa,
+            Descricao = descricao,
+            CategoriaId = categoriaId,
+            Valor = valor,
+            Vencimento = dataBase,
+            Status = "pago",
+            PagoEm = pagoEm,
+            FormaPagamento = formaPagamento,
+        };
+
+    // Mesma categoria usada de novo na mesma requisição (ex.: "Juros" do acréscimo antigo e do campo Juros), para não criar duplicada
+    private async Task<CategoriaFinanceira> CategoriaAsync(Guid lojaId, string nome, string tipo, string icone, Dictionary<(string, string), CategoriaFinanceira> categorias)
     {
-        var nome = FinanceiroRegras.NormalizarNomeCategoria(PagamentoEmLoteRegras.NomeCategoriaJuros);
+        if (categorias.TryGetValue((nome, tipo), out var ja)) return ja;
+        var categoria = await ObterOuCriarCategoriaAsync(lojaId, nome, tipo, icone);
+        categorias[(nome, tipo)] = categoria;
+        return categoria;
+    }
+
+    // Usa a categoria que a loja já tenha com esse nome (do mesmo tipo, ou "ambos"), reativando se estiver inativa; se não houver, cria
+    private async Task<CategoriaFinanceira> ObterOuCriarCategoriaAsync(Guid lojaId, string nomeDaCategoria, string tipo, string icone)
+    {
+        var nome = FinanceiroRegras.NormalizarNomeCategoria(nomeDaCategoria);
         var existente = (await financeiro.ListarCategoriasDaLojaAsync(lojaId))
-            .FirstOrDefault(c => FinanceiroRegras.CategoriaEquivalente(c.Nome, c.Tipo, nome, "pagar"));
+            .FirstOrDefault(c => FinanceiroRegras.CategoriaEquivalente(c.Nome, c.Tipo, nome, tipo));
         if (existente is not null)
         {
             if (existente.Ativa) return existente;
@@ -196,7 +224,7 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
             }
         }
 
-        var nova = new CategoriaFinanceira { LojaId = lojaId, Nome = PagamentoEmLoteRegras.NomeCategoriaJuros, Tipo = "pagar", Icone = "💸" };
+        var nova = new CategoriaFinanceira { LojaId = lojaId, Nome = nomeDaCategoria, Tipo = tipo, Icone = icone };
         financeiro.Adicionar(nova);
         return nova;
     }
