@@ -160,7 +160,7 @@ internal class Program
             p.WithOrigins(origins)
              .AllowAnyHeader()
              .AllowAnyMethod()
-             .WithExposedHeaders(CorrelationId.Cabecalho);   // o front lê o id para mostrar ao suporte
+             .WithExposedHeaders(CorrelationId.Cabecalho, RequisicaoLogMiddleware.CabecalhoLoja);   // o front lê o id (suporte) e a loja (tag do Sentry)
         }));
 
         builder.Services.AddResend(o =>

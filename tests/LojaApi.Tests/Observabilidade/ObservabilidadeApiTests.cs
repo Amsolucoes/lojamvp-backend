@@ -148,6 +148,36 @@ public class ObservabilidadeApiTests(ApiFixture api)
         Assert.Contains("X-Correlation-Id", res.Headers.GetValues("Access-Control-Expose-Headers").Single());
     }
 
+    [FatoIntegracao]
+    public async Task Resposta_autenticada_devolve_a_propria_loja_no_header_para_o_front_marcar_o_Sentry()
+    {
+        var loja = await api.NovaLojaAsync();
+        var cliente = api.Fabrica.CreateClient();
+        cliente.DefaultRequestHeaders.Authorization = TokenDaLoja(loja);
+
+        var res = await cliente.GetAsync("/api/vendas");
+
+        Assert.Equal(loja.Id.ToString(), res.Headers.GetValues("X-Loja-Id").Single());
+    }
+
+    [FatoIntegracao]
+    public async Task Resposta_sem_login_nao_traz_header_de_loja()
+    {
+        var res = await api.Fabrica.CreateClient().GetAsync("/health/live");
+
+        Assert.False(res.Headers.Contains("X-Loja-Id"));
+    }
+
+    [FatoIntegracao]
+    public async Task Cors_expoe_tambem_o_header_da_loja()
+    {
+        var req = new HttpRequestMessage(HttpMethod.Get, "/health/live");
+        req.Headers.Add("Origin", "http://localhost:5173");
+        var res = await api.Fabrica.CreateClient().SendAsync(req);
+
+        Assert.Contains("X-Loja-Id", res.Headers.GetValues("Access-Control-Expose-Headers").Single());
+    }
+
     // ── Logs estruturados ───────────────────────────────────────────────────
 
     [FatoIntegracao]

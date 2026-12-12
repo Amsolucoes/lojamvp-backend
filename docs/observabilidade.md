@@ -41,6 +41,7 @@ Toda mensagem escrita durante uma requisição (inclusive as dos handlers e a do
 - `correlationId` — vem do header `X-Correlation-Id` do cliente (se for válido: letras, números e `- _ . :`, até 64) ou é gerado. **Sempre devolvido no header de resposta** `X-Correlation-Id`.
 - `lojaId` — a loja do usuário logado (aparece assim que a API descobre a loja, o que acontece no início de quase toda rota autenticada).
 - `usuarioId` — id do usuário do token (sem nome nem e-mail).
+- Header de resposta `X-Loja-Id` (só em chamadas autenticadas, é a loja do próprio usuário): o front usa para marcar a loja nos erros do Sentry.
 - `TraceId` — id de rastreio do ASP.NET (já vem por padrão).
 
 Além disso, cada requisição gera **uma** linha da categoria `LojaApi.Requisicoes`:

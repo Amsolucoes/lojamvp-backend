@@ -7,6 +7,8 @@ namespace LojaApi.Observabilidade;
 // no fim, escreve UMA linha de "requisição concluída". Não lê nem grava corpo, headers de autenticação ou query string.
 public sealed class RequisicaoLogMiddleware(RequestDelegate next, ILoggerFactory fabrica)
 {
+    public const string CabecalhoLoja = "X-Loja-Id";
+
     private readonly ILogger _logger = fabrica.CreateLogger(FiltroSentry.CategoriaRequisicoes);
 
     public async Task InvokeAsync(HttpContext context)
@@ -14,6 +16,13 @@ public sealed class RequisicaoLogMiddleware(RequestDelegate next, ILoggerFactory
         var contexto = context.RequestServices.GetRequiredService<ContextoRequisicao>();
         contexto.CorrelationId = CorrelationId.Resolver(context.Request.Headers[CorrelationId.Cabecalho].FirstOrDefault());
         context.Response.Headers[CorrelationId.Cabecalho] = contexto.CorrelationId;
+
+        // Devolve a loja do próprio usuário (descoberta durante a requisição) para o front marcar os erros dele no Sentry.
+        context.Response.OnStarting(() =>
+        {
+            if (contexto.LojaId is { } loja) context.Response.Headers[CabecalhoLoja] = loja.ToString();
+            return Task.CompletedTask;
+        });
 
         using var _ = _logger.BeginScope(new EscopoDeLog(context, contexto));
         var relogio = Stopwatch.StartNew();
