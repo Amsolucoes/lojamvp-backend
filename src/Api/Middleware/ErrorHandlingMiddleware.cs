@@ -14,6 +14,12 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         {
             await next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // O cliente fechou a conexão/desistiu: não é erro do servidor (e não deve ir para o Sentry).
+            logger.LogInformation("Requisição cancelada pelo cliente em {Method}", context.Request.Method);
+            if (!context.Response.HasStarted) context.Response.StatusCode = 499;
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Erro não tratado em {Method} {Path}", context.Request.Method, context.Request.Path);
