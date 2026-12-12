@@ -50,7 +50,7 @@ public sealed class ClienteApi(HttpClient http)
 }
 
 // Uma loja de chácara criada para o teste: Painel = dono logado; Site = visitante (sem login).
-public sealed record LojaTeste(Guid Id, string Slug, ClienteApi Painel, ClienteApi Site)
+public sealed record LojaTeste(Guid Id, string Slug, ClienteApi Painel, ClienteApi Site, string Token = "")
 {
     public string Publico => $"/api/publico/{Slug}/chacara";
 }

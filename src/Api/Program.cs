@@ -18,6 +18,7 @@ using LojaApi.Infrastructure.Fiscal;
 using LojaApi.Infrastructure.Turmas;
 using LojaApi.Infrastructure.Servicos;
 using LojaApi.Shared;
+using LojaApi.Observabilidade;
 using LojaApi.Services;
 using LojaApi.src.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -32,6 +33,26 @@ internal class Program
     private static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+
+        // ── Logs: JSON no console em produção (o Railway lê o stdout); texto legível no desenvolvimento ──
+        if (FormatoDeLog.UsarJson(builder.Environment.EnvironmentName, builder.Configuration["LOG_FORMATO"]))
+        {
+            builder.Logging.ClearProviders();
+            builder.Logging.AddJsonConsole(o =>
+            {
+                o.IncludeScopes = true;
+                o.UseUtcTimestamp = true;
+                o.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ ";
+            });
+        }
+        else
+        {
+            builder.Logging.AddSimpleConsole(o => o.IncludeScopes = true);
+        }
+
+        // ── Sentry (opcional): só liga com SENTRY_DSN; sem ela nada é inicializado ──
+        if (ConfiguracaoSentry.Dsn(builder.Configuration) is not null)
+            builder.WebHost.UseSentry(o => ConfiguracaoSentry.Aplicar(o, builder.Configuration, builder.Environment.EnvironmentName));
 
         // ── Banco de dados ────────────────────────────────────────────────
         builder.Services.AddDbContext<AppDbContext>(opt => opt
@@ -72,6 +93,8 @@ internal class Program
         builder.Services.AddHostedService<CobrancaEmailRotinaService>();
         builder.Services.AddHostedService<BloqueioAutomaticoService>();
         builder.Services.AddSharedKernel();
+        builder.Services.AddScoped<ContextoRequisicao>();
+        builder.Services.AddScoped<IVerificadorProntidao, VerificadorProntidaoPostgres>();
         // Módulo Chácara (reservas, preços, site público): serviços e rotina horária
         builder.Services.AddChacaraModule();
         builder.Services.AddCarteiraModule();
@@ -136,7 +159,8 @@ internal class Program
                 .Split(',', StringSplitOptions.RemoveEmptyEntries);
             p.WithOrigins(origins)
              .AllowAnyHeader()
-             .AllowAnyMethod();
+             .AllowAnyMethod()
+             .WithExposedHeaders(CorrelationId.Cabecalho, RequisicaoLogMiddleware.CabecalhoLoja);   // o front lê o id (suporte) e a loja (tag do Sentry)
         }));
 
         builder.Services.AddResend(o =>
@@ -162,12 +186,14 @@ internal class Program
             app.UseSwaggerUI();
         }
 
+        app.UseMiddleware<RequisicaoLogMiddleware>();   // primeiro: correlationId + escopo de log + "requisição concluída"
         app.UseHttpsRedirection();
         app.UseCors();
         app.UseMiddleware<ErrorHandlingMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
+        app.MapSaude();   // /health/live e /health/ready (anônimos, sem loja)
 
         app.Run();
     }

@@ -136,6 +136,6 @@ public sealed class ApiFixture : IAsyncLifetime
 
         var logado = Fabrica.CreateClient();
         logado.DefaultRequestHeaders.Authorization = new("Bearer", token);
-        return new LojaTeste(lojaId, slug, new ClienteApi(logado), new ClienteApi(anonimo));
+        return new LojaTeste(lojaId, slug, new ClienteApi(logado), new ClienteApi(anonimo), token);
     }
 }

@@ -92,6 +92,9 @@ ASPNETCORE_ENVIRONMENT=Production
 O Railway detecta o `Dockerfile` e faz o build automaticamente.  
 As migrations rodam sozinhas na inicialização (`db.Database.Migrate()` no `Program.cs`).
 
+### 5. Observabilidade (health check, logs por loja, Sentry)
+Veja [docs/observabilidade.md](docs/observabilidade.md): Healthcheck Path `/health/ready`, como filtrar logs por `lojaId`/`correlationId` e as variáveis opcionais do Sentry (`SENTRY_DSN`…).
+
 ## Conectar o frontend React
 
 Substitua as funções no `AppContext.tsx` por chamadas à API:
