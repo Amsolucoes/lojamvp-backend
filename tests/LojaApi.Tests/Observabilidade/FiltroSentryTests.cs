@@ -128,4 +128,48 @@ public class FiltroSentryTests
     [InlineData("POST api/auth/login", 0.05)]
     public void Amostragem_de_performance_ignora_health_check(string nome, double esperado) =>
         Assert.Equal(esperado, FiltroSentry.TaxaDeAmostragem(nome, 0.05));
+
+    [Fact]
+    public void Mascara_email_e_cpf_no_valor_de_extras_mesmo_com_chave_neutra()
+    {
+        var evt = Evento(new Exception("x"));
+        evt.SetExtra("detalhe", "cliente maria@x.com cpf 123.456.789-00");
+        var r = FiltroSentry.Processar(evt, new SentryHint())!;
+        Assert.Equal($"cliente {FiltroSentry.Mascara} cpf {FiltroSentry.Mascara}", r.Extra["detalhe"]);
+    }
+
+    [Fact]
+    public void Breadcrumb_tem_a_mensagem_limpa_e_a_url_sem_query()
+    {
+        var b = new Breadcrumb("falha para dono@loja.com", "http", new Dictionary<string, string> { ["url"] = "https://api.x/y?cpf=1", ["method"] = "GET" }, "http", BreadcrumbLevel.Warning);
+        var r = FiltroSentry.ProcessarBreadcrumb(b, new SentryHint())!;
+        Assert.DoesNotContain("dono@", r.Message);
+        Assert.Equal("https://api.x/y", r.Data!["url"]);
+        Assert.Equal("GET", r.Data["method"]);
+    }
+
+    [Fact]
+    public void Transacao_perde_query_headers_corpo_e_usuario_completo()
+    {
+        var t = new SentryTransaction("GET api/x", "http.server");
+        t.Request.QueryString = "cpf=1";
+        t.Request.Headers["Authorization"] = "Bearer x";
+        t.Request.Data = "corpo";
+        t.User = new SentryUser { Id = "u1", Email = "a@b.com" };
+        var r = FiltroSentry.ProcessarTransacao(t, new SentryHint())!;
+
+        Assert.True(string.IsNullOrEmpty(r.Request.QueryString));
+        Assert.Empty(r.Request.Headers);
+        Assert.Null(r.Request.Data);
+        Assert.Equal("u1", r.User.Id);
+        Assert.Null(r.User.Email);
+    }
+
+    [Fact]
+    public void Descricao_de_span_perde_a_query_e_dados_pessoais() =>
+        Assert.Equal("POST https://api.resend.com/emails", FiltroSentry.LimparDescricaoDeSpan("POST https://api.resend.com/emails?token=abc&cpf=1"));
+
+    [Fact]
+    public void Descricao_de_span_mascara_email() =>
+        Assert.DoesNotContain("a@b.com", FiltroSentry.LimparDescricaoDeSpan("GET /clientes/a@b.com"));
 }

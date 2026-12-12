@@ -63,4 +63,27 @@ public class ConfiguracaoSentryTests
         Assert.NotNull(o.TracesSampler);
         Assert.Equal(Sentry.Extensibility.RequestSize.None, o.MaxRequestBodySize);
     }
+
+    [Fact]
+    public void Os_filtros_de_privacidade_estao_realmente_registrados()
+    {
+        var o = new SentryAspNetCoreOptions();
+        ConfiguracaoSentry.Aplicar(o, Config(("SENTRY_DSN", "https://k@o0.ingest.sentry.io/1")), "Production");
+
+        var evt = new Sentry.SentryEvent(new Exception("x"));
+        evt.Request.QueryString = "cpf=1";
+        Assert.True(string.IsNullOrEmpty(Gancho<Func<Sentry.SentryEvent, Sentry.SentryHint, Sentry.SentryEvent?>>(o, "_beforeSend")(evt, new Sentry.SentryHint())!.Request.QueryString));
+
+        var t = new Sentry.SentryTransaction("n", "o");
+        t.Request.QueryString = "cpf=1";
+        Assert.True(string.IsNullOrEmpty(Gancho<Func<Sentry.SentryTransaction, Sentry.SentryHint, Sentry.SentryTransaction?>>(o, "_beforeSendTransaction")(t, new Sentry.SentryHint())!.Request.QueryString));
+
+        var b = new Sentry.Breadcrumb("a@b.com", "x", null, "c", Sentry.BreadcrumbLevel.Warning);
+        Assert.DoesNotContain("a@b.com", Gancho<Func<Sentry.Breadcrumb, Sentry.SentryHint, Sentry.Breadcrumb?>>(o, "_beforeBreadcrumb")(b, new Sentry.SentryHint())!.Message);
+    }
+
+    // O SDK guarda os filtros em campos privados; lê de lá para provar que ConfiguracaoSentry.Aplicar os registrou.
+    private static T Gancho<T>(object opcoes, string campo) where T : class =>
+        (typeof(Sentry.SentryOptions).GetField(campo, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(opcoes) as T)
+        ?? throw new Xunit.Sdk.XunitException($"{campo} não foi registrado");
 }

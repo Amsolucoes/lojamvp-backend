@@ -43,5 +43,7 @@ public static class ConfiguracaoSentry
         o.MinimumBreadcrumbLevel = LogLevel.Warning;   // migalhas de log só de aviso para cima (menos chance de carregar dado de cliente)
         o.MinimumEventLevel = LogLevel.Error;
         o.SetBeforeSend(FiltroSentry.Processar);
+        o.SetBeforeSendTransaction(FiltroSentry.ProcessarTransacao);
+        o.SetBeforeBreadcrumb(FiltroSentry.ProcessarBreadcrumb);
     }
 }

@@ -36,8 +36,8 @@ public static partial class FiltroSentry
         // Só o id do usuário; nome, e-mail e IP ficam de fora.
         evento.User = new SentryUser { Id = evento.User.Id };
 
-        foreach (var chave in evento.Extra.Keys.Where(k => ChaveSensivel().IsMatch(k)).ToList())
-            evento.SetExtra(chave, Mascara);
+        foreach (var (chave, valor) in evento.Extra.ToList())
+            evento.SetExtra(chave, ChaveSensivel().IsMatch(chave) ? Mascara : valor is string texto ? Limpar(texto) : valor);
 
         // Mensagens de log antigas do app podem trazer e-mail/CPF no texto: mascara aqui, na saída.
         if (evento.Message is { } mensagem)
@@ -49,6 +49,36 @@ public static partial class FiltroSentry
             foreach (var e in excecoes) e.Value = Limpar(e.Value);
 
         return evento;
+    }
+
+    public static Breadcrumb? ProcessarBreadcrumb(Breadcrumb b, SentryHint hint) =>
+        new(Limpar(b.Message), b.Type, b.Data?.ToDictionary(p => p.Key, p => p.Key == "url" ? SemQuery(p.Value) : Limpar(p.Value)!), b.Category, b.Level);
+
+    // Transações de performance também saem limpas: sem query/headers/corpo e com a URL dos spans sem query string.
+    public static SentryTransaction? ProcessarTransacao(SentryTransaction t, SentryHint hint)
+    {
+        LimparRequest(t.Request);
+        t.User = new SentryUser { Id = t.User.Id };
+        foreach (var span in t.Spans)
+            if (span.Description is { } d) span.Description = LimparDescricaoDeSpan(d);
+        return t;
+    }
+
+    public static string LimparDescricaoDeSpan(string d) => Limpar(SemQueryNoTexto(d))!;
+
+    private static string SemQuery(string url) => url.Split('#')[0].Split('?')[0];
+    private static string SemQueryNoTexto(string t) => QueryNoTexto().Replace(t, "");
+
+    [GeneratedRegex(@"\?\S*")]
+    private static partial Regex QueryNoTexto();
+
+    private static void LimparRequest(SentryRequest req)
+    {
+        foreach (var chave in req.Headers.Keys.Where(k => ChaveSensivel().IsMatch(k)).ToList()) req.Headers.Remove(chave);
+        req.Headers.Clear();
+        req.Cookies = null;
+        req.Data = null;
+        req.QueryString = null;
     }
 
     // Health check não gera transação de performance; o resto usa a taxa configurada.

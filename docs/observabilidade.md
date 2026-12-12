@@ -92,7 +92,7 @@ Ligado **somente** se existir a variável `SENTRY_DSN`. Sem ela, o SDK nem é in
 - Vai: exceções com stack trace, `release` (commit), `environment`, tags **`lojaId`** e **`usuarioId`** e `user.id`.
 - `SendDefaultPii = false`; corpo de requisição nunca é enviado; query string, cookies e headers `Authorization`/`Cookie`/`X-Api-Key` são removidos; e-mail e CPF/CNPJ em mensagens viram `[Filtrado]`; campos extras com nome sensível (senha, token, cpf, e-mail…) são mascarados.
 - Ignorados (ruído): cancelamento de requisição (`OperationCanceledException`, cliente que fechou a conexão = HTTP 499), requisição malformada (`BadHttpRequestException`), 404 e erros de validação (não são exceções) e a linha "requisição concluída".
-- Health check não gera transação de performance.
+- Health check não gera transação de performance; transações e "migalhas" (breadcrumbs) passam pelo mesmo filtro (sem query string, e-mail e CPF mascarados).
 
 ### Testar que o Sentry recebe um erro
 
