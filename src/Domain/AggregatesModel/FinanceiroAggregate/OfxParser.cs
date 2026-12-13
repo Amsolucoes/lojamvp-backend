@@ -30,13 +30,19 @@ public static partial class OfxParser
 {
     public const int TamanhoMaximoBytes = 2 * 1024 * 1024;
     public const int MaximoDeTransacoes = 5000;
+    private static readonly TimeSpan LimiteDaRegex = TimeSpan.FromSeconds(2);   // arquivo malicioso não pode travar o servidor
 
     public static bool TentarLer(byte[] bytes, out OfxExtrato? extrato, out string? erro)
     {
         extrato = null;
         if (bytes.Length == 0) { erro = "O arquivo está vazio."; return false; }
         if (bytes.Length > TamanhoMaximoBytes) { erro = "O arquivo é grande demais (máximo de 2 MB). Baixe um período menor do extrato."; return false; }
-        return TentarLerTexto(Decodificar(bytes), out extrato, out erro);
+        try { return TentarLerTexto(Decodificar(bytes), out extrato, out erro); }
+        catch (RegexMatchTimeoutException)
+        {
+            erro = "Não foi possível ler este arquivo (ele demorou demais para ser processado). Baixe o extrato de novo no formato OFX.";
+            return false;
+        }
     }
 
     // Lê o texto já decodificado
@@ -181,8 +187,8 @@ public static partial class OfxParser
     {
         var inicio = Encoding.Latin1.GetString(bytes, 0, Math.Min(bytes.Length, 2000));
         var cabecalho = inicio.Contains("<OFX", StringComparison.OrdinalIgnoreCase) ? inicio[..inicio.IndexOf("<OFX", StringComparison.OrdinalIgnoreCase)] : inicio;
-        var declaraUtf8 = Regex.IsMatch(cabecalho, @"(CHARSET\s*:\s*UTF-?8|ENCODING\s*[:=]\s*[""']?UTF-?8)", RegexOptions.IgnoreCase);
-        var declaraLatin = Regex.IsMatch(cabecalho, @"(CHARSET\s*:\s*(1252|8859-?1|ISO-?8859-?1|LATIN-?1)|ENCODING\s*[:=]\s*[""']?(ISO-?8859-?1|WINDOWS-?1252|LATIN-?1))", RegexOptions.IgnoreCase);
+        var declaraUtf8 = Regex.IsMatch(cabecalho, @"(CHARSET\s*:\s*UTF-?8|ENCODING\s*[:=]\s*[""']?UTF-?8)", RegexOptions.IgnoreCase, LimiteDaRegex);
+        var declaraLatin = Regex.IsMatch(cabecalho, @"(CHARSET\s*:\s*(1252|8859-?1|ISO-?8859-?1|LATIN-?1)|ENCODING\s*[:=]\s*[""']?(ISO-?8859-?1|WINDOWS-?1252|LATIN-?1))", RegexOptions.IgnoreCase, LimiteDaRegex);
 
         var texto = declaraLatin && !declaraUtf8 ? Windows1252().GetString(bytes) : null;
         if (texto is null)
@@ -203,6 +209,6 @@ public static partial class OfxParser
         s.Contains('&') ? s.Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"").Replace("&apos;", "'").Replace("&amp;", "&") : s;
 
     // <TAG>valor  |  </TAG>  — tanto no SGML (sem fechar) quanto no XML
-    [GeneratedRegex(@"<(/?)([A-Za-z][A-Za-z0-9_.]*)\s*/?>([^<]*)")]
+    [GeneratedRegex(@"<(/?)([A-Za-z][A-Za-z0-9_.]*)\s*/?>([^<]*)", RegexOptions.None, matchTimeoutMilliseconds: 2000)]
     private static partial Regex TagRegex();
 }
