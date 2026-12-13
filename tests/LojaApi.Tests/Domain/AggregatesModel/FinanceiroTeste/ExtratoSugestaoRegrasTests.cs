@@ -329,17 +329,18 @@ public class ExtratoSugestaoRegrasTests
     }
 
     [Theory]
-    [InlineData(100.00, 101.00, true)]    // exatamente 1% de 100 (e o piso de R$ 1)
-    [InlineData(100.00, 101.01, false)]
+    [InlineData(100.00, 101.00, true)]    // a tolerância é 1% do valor do extrato (mínimo R$ 1)
+    [InlineData(100.00, 101.01, true)]    // 1% de 101,01 = 1,01: diferença exata no limite
+    [InlineData(100.00, 101.02, false)]
     [InlineData(10.00, 10.99, true)]      // vale o piso de R$ 1 quando 1% é menos que isso
     [InlineData(10.00, 11.00, true)]
     [InlineData(10.00, 11.01, false)]
     [InlineData(5000.00, 5050.00, true)]  // 1% de 5000
-    [InlineData(5000.00, 5050.01, false)]
+    [InlineData(5000.00, 5051.00, false)]
     [InlineData(100.00, 100.00, true)]
     public void Valor_aceito_ao_confirmar_vai_ate_o_limite_exato_da_tolerancia(double lancamento, double linha, bool aceito)
     {
-        Assert.Equal(aceito, ExtratoSugestaoRegras.ValidarValorParaConciliar((decimal)lancamento, -(decimal)linha) is null);
-        Assert.Equal(aceito, ExtratoSugestaoRegras.ValidarValorParaConciliar((decimal)lancamento, (decimal)linha) is null);
+        Assert.Equal(aceito, ExtratoSugestaoRegras.ValidarValorParaConciliar((decimal)Math.Round(lancamento, 2), -(decimal)Math.Round(linha, 2)) is null);
+        Assert.Equal(aceito, ExtratoSugestaoRegras.ValidarValorParaConciliar((decimal)Math.Round(lancamento, 2), (decimal)Math.Round(linha, 2)) is null);
     }
 }
