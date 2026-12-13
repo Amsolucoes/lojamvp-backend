@@ -17,7 +17,7 @@ public class ListarLinhasExtratoQueryHandler(IExtratoRepository extrato) : IQuer
 
         var status = string.IsNullOrWhiteSpace(query.Status) || query.Status == "todas" ? null : query.Status.Trim().ToLowerInvariant();
         if (status is not null && !ExtratoRegras.Situacoes.Contains(status)) return Resultado.Invalido("Situação inválida. Use pendente, conciliada, criada, ignorada ou todas.");
-        var pagina = Math.Max(1, query.Pagina);
+        var pagina = Math.Clamp(query.Pagina, 1, 100_000);
         var tamanho = query.Tamanho <= 0 ? TamanhoPadrao : Math.Min(query.Tamanho, TamanhoMaximo);
 
         var filtro = new FiltroLinhasExtrato(lojaId, status, query.ContaBancariaId, query.ImportacaoId, query.Busca, query.De, query.Ate);

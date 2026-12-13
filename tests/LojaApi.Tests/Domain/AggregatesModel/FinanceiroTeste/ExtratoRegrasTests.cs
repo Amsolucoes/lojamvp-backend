@@ -135,4 +135,11 @@ public class ExtratoRegrasTests
         Assert.False(ExtratoRegras.LancamentoContinuaIgual(baseado with { ContaBancariaId = Guid.NewGuid() }, baseado));
         Assert.False(ExtratoRegras.LancamentoContinuaIgual(baseado with { CategoriaId = null }, baseado));
     }
+
+    [Fact]
+    public void FITID_com_exatamente_6_caracteres_e_confiavel_e_com_5_nao_e()
+    {
+        Assert.Equal(["F:ABCDEF"], ExtratoRegras.ChavesDasTransacoes([T("ABCDEF", 1, -1m)]));
+        Assert.StartsWith("D:", ExtratoRegras.ChavesDasTransacoes([T("ABCDE", 1, -1m)])[0]);
+    }
 }

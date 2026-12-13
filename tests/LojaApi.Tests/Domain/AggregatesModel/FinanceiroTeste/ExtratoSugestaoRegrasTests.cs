@@ -327,4 +327,19 @@ public class ExtratoSugestaoRegrasTests
         Assert.Equal(-1, ExtratoSugestaoRegras.DiasEntre(a, b));
         Assert.Equal(1, ExtratoSugestaoRegras.DiasEntre(b, a));
     }
+
+    [Theory]
+    [InlineData(100.00, 101.00, true)]    // exatamente 1% de 100 (e o piso de R$ 1)
+    [InlineData(100.00, 101.01, false)]
+    [InlineData(10.00, 10.99, true)]      // vale o piso de R$ 1 quando 1% é menos que isso
+    [InlineData(10.00, 11.00, true)]
+    [InlineData(10.00, 11.01, false)]
+    [InlineData(5000.00, 5050.00, true)]  // 1% de 5000
+    [InlineData(5000.00, 5050.01, false)]
+    [InlineData(100.00, 100.00, true)]
+    public void Valor_aceito_ao_confirmar_vai_ate_o_limite_exato_da_tolerancia(double lancamento, double linha, bool aceito)
+    {
+        Assert.Equal(aceito, ExtratoSugestaoRegras.ValidarValorParaConciliar((decimal)lancamento, -(decimal)linha) is null);
+        Assert.Equal(aceito, ExtratoSugestaoRegras.ValidarValorParaConciliar((decimal)lancamento, (decimal)linha) is null);
+    }
 }
