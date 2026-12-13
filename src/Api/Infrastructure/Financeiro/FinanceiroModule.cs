@@ -14,6 +14,7 @@ public static class FinanceiroModule
         services.AddScoped<IFaturasRepository, FaturasRepository>();
         services.AddScoped<IContasAPagarConsultas, ContasAPagarConsultas>();
         services.AddScoped<IPlanejamentoRepository, PlanejamentoRepository>();
+        services.AddScoped<IExtratoRepository, ExtratoRepository>();
         services.AddScoped<IRelatoriosConsultas, RelatoriosConsultas>();
         services.AddScoped<DespesasPorCategoria>();
         services.AddScoped<CorrecaoDeFinanciamentos>();

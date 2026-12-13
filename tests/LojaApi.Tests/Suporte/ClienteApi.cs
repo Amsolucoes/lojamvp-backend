@@ -34,6 +34,16 @@ public sealed class ClienteApi(HttpClient http)
         return await Ler(req);
     }
 
+    // Envia um arquivo binário (ex.: OFX) como multipart/form-data, com campos de texto junto
+    public async Task<Resposta> PostArquivoBytes(string url, string campo, string nomeArquivo, byte[] conteudo, params (string Nome, string Valor)[] campos)
+    {
+        using var form = new MultipartFormDataContent();
+        foreach (var (nome, valor) in campos) form.Add(new StringContent(valor), nome);
+        form.Add(new ByteArrayContent(conteudo), campo, nomeArquivo);
+        using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+        return await Ler(req);
+    }
+
     private async Task<Resposta> Enviar(HttpMethod metodo, string url, object? corpo)
     {
         using var req = new HttpRequestMessage(metodo, url);

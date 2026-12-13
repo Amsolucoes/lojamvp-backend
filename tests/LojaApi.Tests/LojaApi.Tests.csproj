@@ -23,6 +23,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="Suporte\Ofx\*.ofx" Link="Ofx\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="LojaApi.Tests.Suporte" />
     <Using Include="System.Net.Http.Json" />

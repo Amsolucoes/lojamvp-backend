@@ -48,6 +48,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<PlanejamentoFinanceiro> PlanejamentosFinanceiros => Set<PlanejamentoFinanceiro>();
     public DbSet<PlanejamentoCategoria> PlanejamentoCategorias => Set<PlanejamentoCategoria>();
     public DbSet<MetaPlanejamento> MetasPlanejamento => Set<MetaPlanejamento>();
+    public DbSet<ExtratoImportacao> ExtratoImportacoes => Set<ExtratoImportacao>();
+    public DbSet<ExtratoLinha> ExtratoLinhas => Set<ExtratoLinha>();
     public DbSet<CategoriaFinanceira> CategoriasFinanceiras => Set<CategoriaFinanceira>();
     public DbSet<CartaoCredito> CartoesCredito => Set<CartaoCredito>();
     public DbSet<LancamentoCartao> LancamentosCartao => Set<LancamentoCartao>();
@@ -320,6 +322,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         mb.Entity<AssinaturaPush>()
             .HasIndex(a => a.Endpoint).IsUnique();
+
+        // Conciliação bancária (extrato OFX): a mesma movimentação nunca entra duas vezes na mesma conta da loja
+        mb.Entity<ExtratoImportacao>()
+            .HasOne(i => i.ContaBancaria).WithMany()
+            .HasForeignKey(i => i.ContaBancariaId).OnDelete(DeleteBehavior.Cascade);
+        mb.Entity<ExtratoImportacao>().HasIndex(i => new { i.LojaId, i.ContaBancariaId, i.CriadoEm });
+        mb.Entity<ExtratoLinha>()
+            .HasOne(l => l.Importacao).WithMany()
+            .HasForeignKey(l => l.ImportacaoId).OnDelete(DeleteBehavior.Cascade);
+        mb.Entity<ExtratoLinha>().HasIndex(l => new { l.LojaId, l.ContaBancariaId, l.FitId }).IsUnique();
+        mb.Entity<ExtratoLinha>().HasIndex(l => new { l.LojaId, l.ContaBancariaId, l.Status, l.Data });
+        mb.Entity<ExtratoLinha>().HasIndex(l => l.LancamentoId);
 
         mb.Entity<PlanejamentoFinanceiro>()
             .HasIndex(p => p.LojaId).IsUnique();
