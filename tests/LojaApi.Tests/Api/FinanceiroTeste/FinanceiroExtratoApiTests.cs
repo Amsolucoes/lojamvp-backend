@@ -685,6 +685,38 @@ public class FinanceiroExtratoApiTests(ApiFixture api)
     }
 
     [FatoIntegracao]
+    public async Task Busca_de_ja_pagos_traz_so_os_pagos_da_conta_do_extrato_ainda_nao_ligados_e_da_propria_loja()
+    {
+        var (loja, conta) = await CenarioAsync();
+        var (outra, contaOutra) = await CenarioAsync();
+        var outraConta = await loja.ContaPelaApiAsync("Itaú");
+        var longe = await loja.AvulsoPelaApiAsync(conta, "pagar", "Material de limpeza", 80m, "2026-11-20", jaPago: true);
+        var ligado = await loja.AvulsoPelaApiAsync(conta, "pagar", "Material de escritório", 80m, "2026-12-05", jaPago: true);
+        await loja.AvulsoPelaApiAsync(conta, "pagar", "Material pendente", 80m, "2026-12-05");
+        await loja.AvulsoPelaApiAsync(conta, "receber", "Material recebido", 80m, "2026-12-05", jaPago: true);
+        await loja.AvulsoPelaApiAsync(outraConta, "pagar", "Material em outra conta", 80m, "2026-12-05", jaPago: true);
+        await outra.AvulsoPelaApiAsync(contaOutra, "pagar", "Material de outra loja", 80m, "2026-12-05", jaPago: true);
+        await api.NoBancoAsync(async db =>
+        {
+            foreach (var l in db.LancamentosFinanceiros.Where(x => x.Status == "pago")) l.PagoEm = l.Vencimento;
+            await db.SaveChangesAsync();
+        });
+        await loja.ImportarOkAsync(conta, Ofx(("PAGO0001", "20261205", -80m, "COMPRA MATERIAL"), ("PAGO0002", "20261205", -80m, "COMPRA MATERIAL 2")));
+        var linhas = await loja.LinhasDoExtratoAsync();
+        var primeira = linhas[0].GetProperty("id").GetGuid();
+        var segunda = linhas[1].GetProperty("id").GetGuid();
+        await loja.Painel.Post($"{RotaExtrato}/linhas/{segunda}/ja-lancado", new { lancamentoId = ligado });
+
+        var r = await loja.Painel.Get($"{RotaExtrato}/linhas/{primeira}/lancamentos?pagos=true");
+
+        Assert.Equal([longe], r.Json.EnumerateArray().Select(x => x.GetProperty("id").GetGuid()));   // o já ligado, o pendente, o recebido e os de outra conta/loja ficam de fora
+        Assert.Equal("pago", r.Json[0].GetProperty("status").GetString());
+        var filtrada = await loja.Painel.Get($"{RotaExtrato}/linhas/{primeira}/lancamentos?pagos=true&busca=limpeza");
+        Assert.Equal(1, filtrada.Json.GetArrayLength());
+        Assert.Equal(0, (await loja.Painel.Get($"{RotaExtrato}/linhas/{primeira}/lancamentos?pagos=true&busca=xyz")).Json.GetArrayLength());
+    }
+
+    [FatoIntegracao]
     public async Task Empate_entre_dois_lancamentos_e_sinalizado_como_ambiguo()
     {
         var (loja, conta) = await CenarioAsync();

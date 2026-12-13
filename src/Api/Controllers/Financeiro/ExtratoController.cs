@@ -45,8 +45,8 @@ public class ExtratoController(ILojaAtual lojaAtual) : ControllerBase
 
     // "Outra conta…": contas pendentes que combinam com o tipo da linha (a pagar para saída, a receber para entrada)
     [HttpGet("linhas/{id:guid}/lancamentos")]
-    public async Task<IActionResult> BuscarLancamentos(Guid id, [FromQuery] string? busca, [FromServices] IQueryHandler<BuscarLancamentosParaConciliarQuery> handler) =>
-        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, busca))).ParaResposta(this);
+    public async Task<IActionResult> BuscarLancamentos(Guid id, [FromQuery] string? busca, [FromServices] IQueryHandler<BuscarLancamentosParaConciliarQuery> handler, [FromQuery] bool pagos = false) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, busca, pagos))).ParaResposta(this);
 
     [HttpPost("linhas/{id:guid}/conciliar")]
     public async Task<IActionResult> Conciliar(Guid id, [FromBody] ConciliarLinhaExtratoRequest req, [FromServices] ICommandHandler<ConciliarLinhaExtratoCommand> handler) =>

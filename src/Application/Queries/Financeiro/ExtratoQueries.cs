@@ -4,4 +4,4 @@ namespace LojaApi.Application.Financeiro;
 
 public record ListarImportacoesExtratoQuery(Guid? LojaId, Guid? ContaBancariaId);
 public record ListarLinhasExtratoQuery(Guid? LojaId, string? Status, Guid? ContaBancariaId, Guid? ImportacaoId, string? Busca, DateTime? De, DateTime? Ate, int Pagina, int Tamanho);
-public record BuscarLancamentosParaConciliarQuery(Guid? LojaId, Guid LinhaId, string? Busca);
+public record BuscarLancamentosParaConciliarQuery(Guid? LojaId, Guid LinhaId, string? Busca, bool Pagos = false);

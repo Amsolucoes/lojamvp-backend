@@ -109,6 +109,17 @@ public class ExtratoRepository(AppDbContext db) : IExtratoRepository
         return q.OrderBy(l => l.Vencimento).Take(maximo).ToListAsync();
     }
 
+    public Task<List<LancamentoFinanceiro>> BuscarPagosAsync(Guid lojaId, Guid contaId, string tipo, string? busca, DateTime? de, DateTime? ate, int maximo)
+    {
+        var q = db.LancamentosFinanceiros.AsNoTracking().Include(l => l.ContaBancaria)
+            .Where(l => l.LojaId == lojaId && l.ContaBancariaId == contaId && l.Tipo == tipo && l.Status == "pago" && !l.NaoAfetaSaldo
+                && !db.ExtratoLinhas.Any(x => x.LojaId == lojaId && x.LancamentoId == l.Id));
+        if (de is { } d) { var inicio = DateTime.SpecifyKind(d.Date, DateTimeKind.Utc); q = q.Where(l => (l.PagoEm ?? l.Vencimento) >= inicio); }
+        if (ate is { } a) { var fim = DateTime.SpecifyKind(a.Date.AddDays(1), DateTimeKind.Utc); q = q.Where(l => (l.PagoEm ?? l.Vencimento) < fim); }
+        if (!string.IsNullOrWhiteSpace(busca)) { var padrao = "%" + EscaparLike(busca.Trim()) + "%"; q = q.Where(l => EF.Functions.ILike(l.Descricao, padrao, "\\")); }
+        return q.OrderByDescending(l => l.PagoEm ?? l.Vencimento).Take(maximo).ToListAsync();
+    }
+
     public async Task<HashSet<Guid>> ListarLancamentosJaLigadosAsync(IReadOnlyCollection<Guid> lancamentoIds, Guid lojaId, Guid? excetoLinhaId)
     {
         var lista = lancamentoIds.ToList();

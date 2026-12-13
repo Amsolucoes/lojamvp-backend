@@ -27,6 +27,8 @@ public interface IExtratoRepository
     Task<List<LancamentoFinanceiro>> ListarLancamentosParaSugestaoAsync(Guid lojaId, DateTime de, DateTime ate);
     Task<List<LancamentoFinanceiro>> ListarLancamentosPorIdsAsync(IReadOnlyCollection<Guid> ids, Guid lojaId);
     Task<List<LancamentoFinanceiro>> BuscarPendentesAsync(Guid lojaId, string tipo, string? busca, DateTime? de, DateTime? ate, int maximo);
+    // Já pagos (que afetam o saldo) na conta, ainda não ligados a nenhuma linha do extrato: para o "Já lançado" quando a sugestão automática não achou
+    Task<List<LancamentoFinanceiro>> BuscarPagosAsync(Guid lojaId, Guid contaId, string tipo, string? busca, DateTime? de, DateTime? ate, int maximo);
     Task<HashSet<Guid>> ListarLancamentosJaLigadosAsync(IReadOnlyCollection<Guid> lancamentoIds, Guid lojaId, Guid? excetoLinhaId);
 
     Task SalvarAsync();
