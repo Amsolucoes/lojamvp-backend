@@ -1225,6 +1225,191 @@ namespace LojaApi.src.Data.Migrations
                     b.ToTable("contas_bancarias");
                 });
 
+            modelBuilder.Entity("LojaApi.Models.ExtratoImportacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContaBancariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_bancaria_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash_sha256");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("NomeArquivo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome_arquivo");
+
+                    b.Property<DateTime?>("PeriodoFim")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("periodo_fim");
+
+                    b.Property<DateTime?>("PeriodoInicio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("periodo_inicio");
+
+                    b.Property<int>("QtdDuplicadas")
+                        .HasColumnType("integer")
+                        .HasColumnName("qtd_duplicadas");
+
+                    b.Property<int>("QtdLinhas")
+                        .HasColumnType("integer")
+                        .HasColumnName("qtd_linhas");
+
+                    b.Property<int>("QtdNovas")
+                        .HasColumnType("integer")
+                        .HasColumnName("qtd_novas");
+
+                    b.Property<Guid?>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<string>("UsuarioNome")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("usuario_nome");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_extrato_importacoes");
+
+                    b.HasIndex("ContaBancariaId")
+                        .HasDatabaseName("i_x_extrato_importacoes_conta_bancaria_id");
+
+                    b.HasIndex("LojaId", "ContaBancariaId", "CriadoEm")
+                        .HasDatabaseName("i_x_extrato_importacoes_loja_id_conta_bancaria_id_criado_em");
+
+                    b.ToTable("extrato_importacoes");
+                });
+
+            modelBuilder.Entity("LojaApi.Models.ExtratoLinha", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ContaAnteriorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_anterior_id");
+
+                    b.Property<Guid>("ContaBancariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_bancaria_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateTime>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<DateTime?>("DecididoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decidido_em");
+
+                    b.Property<Guid?>("DecididoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decidido_por_id");
+
+                    b.Property<string>("DecididoPorNome")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("decidido_por_nome");
+
+                    b.Property<string>("Decisao")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("decisao");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("FitId")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("fit_id");
+
+                    b.Property<Guid>("ImportacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("importacao_id");
+
+                    b.Property<Guid?>("LancamentoCategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lancamento_categoria_id");
+
+                    b.Property<string>("LancamentoDescricao")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("lancamento_descricao");
+
+                    b.Property<Guid?>("LancamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lancamento_id");
+
+                    b.Property<decimal?>("LancamentoValor")
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("lancamento_valor");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("valor");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_extrato_linhas");
+
+                    b.HasIndex("ImportacaoId")
+                        .HasDatabaseName("i_x_extrato_linhas_importacao_id");
+
+                    b.HasIndex("LancamentoId")
+                        .HasDatabaseName("i_x_extrato_linhas_lancamento_id");
+
+                    b.HasIndex("LojaId", "ContaBancariaId", "FitId")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_extrato_linhas_loja_id_conta_bancaria_id_fit_id");
+
+                    b.HasIndex("LojaId", "ContaBancariaId", "Status", "Data")
+                        .HasDatabaseName("i_x_extrato_linhas_loja_id_conta_bancaria_id_status_data");
+
+                    b.ToTable("extrato_linhas");
+                });
+
             modelBuilder.Entity("LojaApi.Models.FaturaCartao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6353,6 +6538,30 @@ namespace LojaApi.src.Data.Migrations
                         .HasConstraintName("f_k_contas_bancarias__lojas_loja_id");
 
                     b.Navigation("Loja");
+                });
+
+            modelBuilder.Entity("LojaApi.Models.ExtratoImportacao", b =>
+                {
+                    b.HasOne("LojaApi.Models.ContaBancaria", "ContaBancaria")
+                        .WithMany()
+                        .HasForeignKey("ContaBancariaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_extrato_importacoes_contas_bancarias_conta_bancaria_id");
+
+                    b.Navigation("ContaBancaria");
+                });
+
+            modelBuilder.Entity("LojaApi.Models.ExtratoLinha", b =>
+                {
+                    b.HasOne("LojaApi.Models.ExtratoImportacao", "Importacao")
+                        .WithMany()
+                        .HasForeignKey("ImportacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_extrato_linhas_extrato_importacoes_importacao_id");
+
+                    b.Navigation("Importacao");
                 });
 
             modelBuilder.Entity("LojaApi.Models.FaturaCartao", b =>

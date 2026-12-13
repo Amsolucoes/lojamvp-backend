@@ -13,8 +13,8 @@ public class MarcarPagamentoCommandHandler(ILancamentosRepository repositorio) :
         var lanc = await repositorio.ObterAsync(id, lojaId);
         if (lanc is null) return Resultado.NaoEncontrado();
 
-        lanc.Status = req.Pago ? "pago" : "pendente";
-        lanc.PagoEm = req.Pago ? DateTime.UtcNow : null;
+        if (req.Pago) LancamentoPagamento.MarcarComoPago(lanc, DateTime.UtcNow);
+        else LancamentoPagamento.MarcarComoPendente(lanc);
 
         if (req.Pago && req.AbsorvidaSemConta)
             lanc.NaoAfetaSaldo = true;
