@@ -31,7 +31,9 @@ public class CriarLancamentoDoExtratoCommandHandler(IExtratoRepository extrato, 
         descricao = ExtratoRegras.Truncar(descricao.Trim(), 150);
         if (descricao.Length == 0) descricao = "Movimentação do extrato";
 
-        var dia = ExtratoApoio.DiaDaLinha(linha);
+        // O extrato mostra o dia em que o banco lançou (ex.: débito de sábado cai na segunda). O usuário pode informar o dia real.
+        var dia = req.Data is { } informada ? LancamentosRegras.AoMeioDia(informada) : ExtratoApoio.DiaDaLinha(linha);
+        if (req.Data is not null && (dia.Year < 2000 || dia.Date > DateTime.UtcNow.Date.AddDays(1))) return Resultado.Invalido("Data inválida: use uma data de 2000 em diante e que não seja futura.");
         var lancamento = new LancamentoFinanceiro
         {
             LojaId = lojaId,

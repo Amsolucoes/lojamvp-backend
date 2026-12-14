@@ -31,5 +31,12 @@ public interface IExtratoRepository
     Task<List<LancamentoFinanceiro>> BuscarPagosAsync(Guid lojaId, Guid contaId, string tipo, string? busca, DateTime? de, DateTime? ate, int maximo);
     Task<HashSet<Guid>> ListarLancamentosJaLigadosAsync(IReadOnlyCollection<Guid> lancamentoIds, Guid lojaId, Guid? excetoLinhaId);
 
+    // ── Transferências entre contas (ajustes em grupo de dois) ──
+    Task<List<AjusteContaBancaria>> ListarAjustesDoGrupoAsync(Guid grupoId, Guid lojaId);     // com a conta
+    Task<List<AjusteContaBancaria>> ListarAjustesDeTransferenciaAsync(Guid lojaId, IReadOnlyCollection<Guid> contaIds, DateTime de, DateTime ate);
+    // Lados já ligados a uma linha do extrato: (grupo da transferência, conta da linha). Cada transferência tem um lado por conta.
+    Task<HashSet<(Guid GrupoId, Guid ContaId)>> ListarLadosDeTransferenciaLigadosAsync(IReadOnlyCollection<Guid> grupoIds, Guid lojaId, Guid? excetoLinhaId);
+    void Remover(IEnumerable<AjusteContaBancaria> ajustes);
+
     Task SalvarAsync();
 }

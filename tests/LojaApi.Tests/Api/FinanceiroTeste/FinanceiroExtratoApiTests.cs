@@ -462,6 +462,37 @@ public class FinanceiroExtratoApiTests(ApiFixture api)
     }
 
     [FatoIntegracao]
+    public async Task Criar_lancamento_com_a_data_real_quando_o_banco_lancou_em_outro_dia_e_desfazer_funciona()
+    {
+        var (loja, conta) = await CenarioAsync(100m);
+        // débito feito no sábado 12/12 que o banco lançou na segunda 14/12
+        await loja.ImportarOkAsync(conta, Ofx(("DATA0001", "20261214", -30m, "COMPRA NO DEBITO")));
+        var linhaId = (await loja.LinhaPorDescricaoAsync("COMPRA NO DEBITO")).GetProperty("id").GetGuid();
+        var url = $"{RotaExtrato}/linhas/{linhaId}/criar-lancamento";
+
+        Assert.Equal((400, "Data inválida: use uma data de 2000 em diante e que não seja futura."), await Erro(loja.Painel.Post(url, new { data = "1999-01-01" })));
+        Assert.Equal((400, "Data inválida: use uma data de 2000 em diante e que não seja futura."), await Erro(loja.Painel.Post(url, new { data = DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd") })));
+        Assert.Equal("pendente", (await loja.LinhaPorDescricaoAsync("COMPRA NO DEBITO")).GetProperty("status").GetString());
+
+        var r = await loja.Painel.Post(url, new { data = "2026-12-12" });
+
+        Assert.Equal(200, r.Codigo);
+        var criado = await api.LancamentoFinanceiroNoBancoAsync(r.Json.GetProperty("lancamentoId").GetGuid());
+        Assert.Equal((Utc(2026, 12, 12), Utc(2026, 12, 12)), (criado.PagoEm, criado.Vencimento));
+        Assert.Equal(70m, await loja.SaldoDaContaAsync(conta));
+
+        // o desfazer reconhece a data informada (não acha que mexeram no lançamento)
+        Assert.Equal(200, (await loja.Painel.Post($"{RotaExtrato}/linhas/{linhaId}/desfazer")).Codigo);
+        Assert.Empty(await api.LancamentosDaLojaNoBancoAsync(loja.Id));
+        Assert.Equal(100m, await loja.SaldoDaContaAsync(conta));
+
+        // sem data: continua valendo o dia da linha
+        var semData = await loja.Painel.Post(url, new { });
+        var padrao = await api.LancamentoFinanceiroNoBancoAsync(semData.Json.GetProperty("lancamentoId").GetGuid());
+        Assert.Equal(Utc(2026, 12, 14), padrao.PagoEm);
+    }
+
+    [FatoIntegracao]
     public async Task Criar_lancamento_de_entrada_usa_receber_descricao_digitada_e_valida_a_categoria()
     {
         var (loja, conta) = await CenarioAsync(0m);

@@ -29,6 +29,7 @@ public interface IFaturasRepository
     Task<List<LancamentoFinanceiro>> ListarParcelasPendentesDoMesAsync(Guid cartaoId, int ano, int mes);
     Task<List<LancamentoFinanceiro>> ListarParcelasPagasDoMesAsync(Guid cartaoId, int ano, int mes);
     Task<List<LancamentoFinanceiro>> ListarParcelasPendentesDaFaturaAsync(Guid faturaId);
+    Task<List<LancamentoFinanceiro>> ListarParcelasDaFaturaAsync(Guid faturaId);                         // de qualquer status
 
     // ── Autocorreção das parcelas de financiamento ──
     Task<List<FaturaParcialDto>> ListarFaturasParciaisAsync(Guid lojaId);

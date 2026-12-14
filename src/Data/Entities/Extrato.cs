@@ -84,6 +84,22 @@ public class ExtratoLinha
 
     public Guid? LancamentoCategoriaId { get; set; }
 
+    // O dia em que o lançamento ficou pago/vencido. Normalmente é o dia da linha, mas o usuário pode ter informado outro (o banco pode lançar no dia útil seguinte)
+    public DateTime? LancamentoData { get; set; }
+
+    // Pagamento de fatura de cartão (decisão "fatura"): a fatura, o adiantamento (se foi antecipação) e como a fatura ficou, para o "desfazer" saber se mexeram depois
+    public Guid? FaturaCartaoId { get; set; }
+    public Guid? AntecipadoId { get; set; }
+
+    [MaxLength(20)]
+    public string? FaturaStatus { get; set; }
+
+    [Column(TypeName = "decimal(12,2)")]
+    public decimal? FaturaValorPago { get; set; }
+
+    // Transferência entre contas da loja (decisão "transferiu" ou "ja_registrada"): o grupo dos dois ajustes (saída e entrada)
+    public Guid? TransferenciaGrupoId { get; set; }
+
     public DateTime? DecididoEm { get; set; }
     public Guid? DecididoPorId { get; set; }
 

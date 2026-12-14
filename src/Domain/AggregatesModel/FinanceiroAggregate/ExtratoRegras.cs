@@ -18,6 +18,9 @@ public static class ExtratoRegras
     public const string DecisaoJaLancado = "ja_lancado";
     public const string DecisaoCriou = "criou";
     public const string DecisaoIgnorou = "ignorou";
+    public const string DecisaoFatura = "fatura";
+    public const string DecisaoTransferiu = "transferiu";
+    public const string DecisaoTransferenciaJaRegistrada = "ja_registrada";
 
     public const int MaxDescricao = 200;
     public const int MaxChave = 160;
@@ -87,6 +90,9 @@ public static class ExtratoRegras
 
     // Só dá para desfazer se o lançamento continua como a decisão o deixou (senão perderíamos uma alteração do usuário)
     public static bool LancamentoContinuaIgual(EstadoDoLancamento atual, EstadoDoLancamento aoDecidir) => atual == aoDecidir;
+
+    public const string MsgFaturaAlterada = "Esta fatura foi alterada depois da conciliação (por exemplo, paga ou parcelada de outro jeito). Para não perder a alteração, ajuste a fatura direto em Cartões e depois use \"Ignorar\" nesta linha.";
+    public const string MsgTransferenciaAlterada = "Esta transferência foi alterada depois da conciliação. Para não perder a alteração, ajuste direto em Contas e depois use \"Ignorar\" nesta linha.";
 
     public const string MsgLancamentoAlterado = "Este lançamento foi alterado depois da conciliação. Para não perder a alteração, ajuste ou exclua o lançamento direto no Financeiro e depois use \"Ignorar\" nesta linha.";
 

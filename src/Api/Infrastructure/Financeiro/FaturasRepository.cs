@@ -70,6 +70,9 @@ public class FaturasRepository(AppDbContext db) : IFaturasRepository
     public Task<List<LancamentoFinanceiro>> ListarParcelasPendentesDaFaturaAsync(Guid faturaId) =>
         db.LancamentosFinanceiros.Where(l => l.FaturaCartaoId == faturaId && l.Status == "pendente").ToListAsync();
 
+    public Task<List<LancamentoFinanceiro>> ListarParcelasDaFaturaAsync(Guid faturaId) =>
+        db.LancamentosFinanceiros.Where(l => l.FaturaCartaoId == faturaId).ToListAsync();
+
     public Task<List<FaturaParcialDto>> ListarFaturasParciaisAsync(Guid lojaId) =>
         db.FaturasCartao.AsNoTracking()
             .Where(f => f.LojaId == lojaId && f.Status == "parcial")

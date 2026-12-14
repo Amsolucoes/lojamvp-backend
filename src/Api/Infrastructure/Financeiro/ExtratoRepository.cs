@@ -129,5 +129,31 @@ public class ExtratoRepository(AppDbContext db) : IExtratoRepository
         return ligados.ToHashSet();
     }
 
+    // ── Transferências entre contas ──
+
+    public Task<List<AjusteContaBancaria>> ListarAjustesDoGrupoAsync(Guid grupoId, Guid lojaId) =>
+        db.AjustesContaBancaria.Include(a => a.ContaBancaria).Where(a => a.LojaId == lojaId && a.TransferenciaGrupoId == grupoId).ToListAsync();
+
+    public Task<List<AjusteContaBancaria>> ListarAjustesDeTransferenciaAsync(Guid lojaId, IReadOnlyCollection<Guid> contaIds, DateTime de, DateTime ate)
+    {
+        var contas = contaIds.ToList();
+        var inicio = DateTime.SpecifyKind(de.Date, DateTimeKind.Utc);
+        var fim = DateTime.SpecifyKind(ate.Date.AddDays(1), DateTimeKind.Utc);
+        return db.AjustesContaBancaria.AsNoTracking()
+            .Where(a => a.LojaId == lojaId && a.TransferenciaGrupoId != null && contas.Contains(a.ContaBancariaId) && a.CriadoEm >= inicio && a.CriadoEm < fim)
+            .ToListAsync();
+    }
+
+    public async Task<HashSet<(Guid GrupoId, Guid ContaId)>> ListarLadosDeTransferenciaLigadosAsync(IReadOnlyCollection<Guid> grupoIds, Guid lojaId, Guid? excetoLinhaId)
+    {
+        var lista = grupoIds.ToList();
+        var ligados = await db.ExtratoLinhas.AsNoTracking()
+            .Where(l => l.LojaId == lojaId && l.TransferenciaGrupoId != null && lista.Contains(l.TransferenciaGrupoId.Value) && (excetoLinhaId == null || l.Id != excetoLinhaId))
+            .Select(l => new { Grupo = l.TransferenciaGrupoId!.Value, l.ContaBancariaId }).ToListAsync();
+        return ligados.Select(x => (x.Grupo, x.ContaBancariaId)).ToHashSet();
+    }
+
+    public void Remover(IEnumerable<AjusteContaBancaria> ajustes) => db.AjustesContaBancaria.RemoveRange(ajustes);
+
     public Task SalvarAsync() => db.SaveChangesAsync();
 }

@@ -30,6 +30,12 @@ internal static class ExtratoApoio
         linha.LancamentoValor = null;
         linha.LancamentoDescricao = null;
         linha.LancamentoCategoriaId = null;
+        linha.LancamentoData = null;
+        linha.FaturaCartaoId = null;
+        linha.AntecipadoId = null;
+        linha.FaturaStatus = null;
+        linha.FaturaValorPago = null;
+        linha.TransferenciaGrupoId = null;
         linha.DecididoEm = null;
         linha.DecididoPorId = null;
         linha.DecididoPorNome = null;
@@ -44,10 +50,11 @@ internal static class ExtratoApoio
         linha.LancamentoValor = l.Valor;
         linha.LancamentoDescricao = l.Descricao;
         linha.LancamentoCategoriaId = l.CategoriaId;
+        linha.LancamentoData = l.PagoEm;
     }
 
     public static ExtratoRegras.EstadoDoLancamento EstadoGravado(ExtratoLinha linha) =>
-        new("pago", DiaDaLinha(linha), linha.ContaBancariaId, linha.LancamentoValor ?? 0m, linha.LancamentoDescricao ?? "", linha.LancamentoCategoriaId);
+        new("pago", linha.LancamentoData ?? DiaDaLinha(linha), linha.ContaBancariaId, linha.LancamentoValor ?? 0m, linha.LancamentoDescricao ?? "", linha.LancamentoCategoriaId);
 
     // Confirma a linha com um lançamento pendente: o MESMO "pagar/receber" do Financeiro (LancamentoPagamento), na conta do extrato e na data da linha.
     // Devolve a mensagem de erro (nada foi alterado) ou null (linha e lançamento alterados, falta salvar).

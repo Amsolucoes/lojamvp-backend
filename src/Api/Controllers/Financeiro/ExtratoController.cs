@@ -64,6 +64,19 @@ public class ExtratoController(ILojaAtual lojaAtual) : ControllerBase
     public async Task<IActionResult> JaLancado(Guid id, [FromBody] MarcarJaLancadoExtratoRequest req, [FromServices] ICommandHandler<MarcarLinhaExtratoJaLancadoCommand> handler) =>
         (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, req, UsuarioId, UsuarioNome))).ParaResposta(this);
 
+    // Prévia do pagamento de fatura de um cartão a partir de uma saída do extrato (só leitura)
+    [HttpGet("linhas/{id:guid}/fatura")]
+    public async Task<IActionResult> PrevisaoDaFatura(Guid id, [FromQuery] Guid cartaoId, [FromServices] IQueryHandler<PrevisaoFaturaDoExtratoQuery> handler, [FromQuery] int? ano = null, [FromQuery] int? mes = null) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, cartaoId, ano, mes))).ParaResposta(this);
+
+    [HttpPost("linhas/{id:guid}/pagar-fatura")]
+    public async Task<IActionResult> PagarFatura(Guid id, [FromBody] PagarFaturaDoExtratoRequest req, [FromServices] ICommandHandler<PagarFaturaDoExtratoCommand> handler) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, req, UsuarioId, UsuarioNome))).ParaResposta(this);
+
+    [HttpPost("linhas/{id:guid}/transferencia")]
+    public async Task<IActionResult> Transferencia(Guid id, [FromBody] TransferenciaDoExtratoRequest req, [FromServices] ICommandHandler<RegistrarTransferenciaDoExtratoCommand> handler) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, req, UsuarioId, UsuarioNome))).ParaResposta(this);
+
     [HttpPost("linhas/{id:guid}/ignorar")]
     public async Task<IActionResult> Ignorar(Guid id, [FromServices] ICommandHandler<IgnorarLinhaExtratoCommand> handler) =>
         (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, UsuarioId, UsuarioNome))).ParaResposta(this);
