@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LojaApi.Application.Financeiro;
 
-// Importa um extrato OFX para uma conta bancária: lê o arquivo (OfxParser) e grava as movimentações NOVAS como linhas "pendente".
+// Importa um extrato (OFX, CSV ou Excel .xlsx) para uma conta bancária: lê o arquivo (ExtratoArquivoParser) e grava as movimentações NOVAS como linhas "pendente".
 // Não altera lançamento, saldo nem nada do Financeiro: só o usuário decide depois (conciliar, criar, ignorar...).
 // Reimportar o mesmo arquivo ou um período que se sobrepõe não duplica: a chave da linha (FITID ou derivada) é única por loja e conta.
 // Não guardamos o arquivo nem registramos o conteúdo (descrições, valores): só as linhas no banco e contagens.
@@ -19,7 +19,7 @@ public class ImportarExtratoCommandHandler(IExtratoRepository extrato, IFinancei
         var conta = await financeiro.ObterContaAsync(contaId, lojaId);
         if (conta is null) return Resultado.Invalido("Escolha a conta bancária do extrato.");
 
-        if (!OfxParser.TentarLer(bytes, out var ofx, out var erro)) return Resultado.Invalido(erro!);
+        if (!ExtratoArquivoParser.TentarLer(bytes, out var ofx, out var erro)) return Resultado.Invalido(erro!);
 
         var hash = ExtratoRegras.HashDoArquivo(bytes);
         var arquivoJaImportado = await extrato.ArquivoJaImportadoAsync(lojaId, conta.Id, hash);

@@ -1,3 +1,4 @@
+using LojaApi.Domain.Financeiro;
 using Microsoft.EntityFrameworkCore;
 using static LojaApi.Tests.Suporte.CenariosExtrato;
 using static LojaApi.Tests.Suporte.CenariosFinanceiro;
@@ -138,20 +139,88 @@ public class FinanceiroExtratoApiTests(ApiFixture api)
 
         var naoOfx = await loja.ImportarExtratoAsync(conta, OfxExemplos.Bytes(OfxExemplos.NaoEOfx));
         Assert.Equal(400, naoOfx.Codigo);
-        Assert.Contains("não parece ser um extrato OFX", naoOfx.Erro);
+        Assert.Equal(ExtratoPlanilhaParser.ErroSemColunas, naoOfx.Erro);
 
         var enorme = await loja.ImportarExtratoAsync(conta, new byte[2 * 1024 * 1024 + 1]);
         Assert.Equal(400, enorme.Codigo);
         Assert.Contains("grande demais", enorme.Erro);
 
         var vazio = await loja.ImportarExtratoAsync(conta, []);
-        Assert.Equal((400, "Escolha o arquivo OFX do extrato."), (vazio.Codigo, vazio.Erro));
+        Assert.Equal((400, "Escolha o arquivo do extrato (OFX, CSV ou Excel)."), (vazio.Codigo, vazio.Erro));
 
         var semArquivo = await loja.Painel.PostArquivoBytes($"{RotaExtrato}/importar", "outro", "x.ofx", [1], ("contaBancariaId", conta.ToString()));
         Assert.Equal(400, semArquivo.Codigo);
 
         Assert.Empty(await loja.LinhasDoExtratoAsync());
         Assert.Equal(0, (await loja.Painel.Get($"{RotaExtrato}/importacoes")).Json.GetArrayLength());
+    }
+
+    // ── CSV e XLSX (extrato do app do banco) ─────────────────────────────────
+
+    [FatoIntegracao]
+    public async Task Importa_CSV_do_Santander_e_o_mesmo_extrato_em_XLSX_nao_duplica()
+    {
+        var (loja, conta) = await CenarioAsync();
+
+        var csv = await loja.ImportarOkAsync(conta, ExtratosExemplos.Bytes(ExtratosExemplos.SantanderCsv), "extrato_08-12-2026_a_14-12-2026.csv");
+
+        Assert.Equal((9, 9, 0), (csv.Json.GetProperty("qtdLinhas").GetInt32(), csv.Json.GetProperty("qtdNovas").GetInt32(), csv.Json.GetProperty("qtdDuplicadas").GetInt32()));
+        Assert.StartsWith("2026-12-08", csv.Json.GetProperty("periodoInicio").GetString());
+        Assert.StartsWith("2026-12-14", csv.Json.GetProperty("periodoFim").GetString());
+        var linhas = await loja.LinhasDoExtratoAsync();
+        Assert.Equal(9, linhas.Count);
+        Assert.Contains(linhas, l => l.GetProperty("descricao").GetString() == "Pix enviado - Loja Exemplo Ltda" && l.GetProperty("valor").GetDecimal() == -187.47m);
+        Assert.Contains(linhas, l => l.GetProperty("valor").GetDecimal() == 1636.94m);
+        Assert.All(linhas, l => Assert.Equal("pendente", l.GetProperty("status").GetString()));
+        Assert.Empty(await api.LancamentosDaLojaNoBancoAsync(loja.Id));
+
+        var xlsx = await loja.ImportarOkAsync(conta, ExtratosExemplos.Bytes(ExtratosExemplos.SantanderXlsx), "extrato.xlsx");
+        Assert.Equal((9, 0, 9, false), (xlsx.Json.GetProperty("qtdLinhas").GetInt32(), xlsx.Json.GetProperty("qtdNovas").GetInt32(),
+            xlsx.Json.GetProperty("qtdDuplicadas").GetInt32(), xlsx.Json.GetProperty("arquivoJaImportado").GetBoolean()));
+        Assert.Equal(9, (await loja.LinhasDoExtratoAsync()).Count);
+
+        var denovo = await loja.ImportarOkAsync(conta, ExtratosExemplos.Bytes(ExtratosExemplos.SantanderCsv));
+        Assert.True(denovo.Json.GetProperty("arquivoJaImportado").GetBoolean());
+        Assert.Equal(0, denovo.Json.GetProperty("qtdNovas").GetInt32());
+    }
+
+    [FatoIntegracao]
+    public async Task Periodo_de_CSV_que_se_sobrepoe_so_traz_as_novas_e_o_pagamento_pode_ser_confirmado()
+    {
+        var (loja, conta) = await CenarioAsync(1000m);
+        var aluguel = await loja.AvulsoPelaApiAsync(conta, "pagar", "Fornecedor Teste", 1234.56m, "2026-12-08");
+        await loja.ImportarOkAsync(conta, ExtratosExemplos.Bytes(ExtratosExemplos.SantanderXlsx));
+
+        var maisUm = ExtratosExemplos.Csv("Data;Descrição;Valor;Saldo\n15/12/2026;\"Pix recebido\nCliente Novo\";50,00;10,00\n10/12/2026;\"Ted recebida\nBanco Exemplo sa\";1636,94;1,00\n");
+        var r = await loja.ImportarOkAsync(conta, maisUm, "outro.csv");
+        Assert.Equal((2, 1, 1), (r.Json.GetProperty("qtdLinhas").GetInt32(), r.Json.GetProperty("qtdNovas").GetInt32(), r.Json.GetProperty("qtdDuplicadas").GetInt32()));
+
+        var linha = await loja.LinhaPorDescricaoAsync("Fornecedor Teste");
+        Assert.Equal(aluguel, linha.GetProperty("sugestao").GetProperty("candidatos")[0].GetProperty("lancamentoId").GetGuid());
+        Assert.Equal(200, (await loja.Conciliar(linha.GetProperty("id").GetGuid(), aluguel)).Codigo);
+        Assert.Equal(Utc(2026, 12, 8), (await api.LancamentoFinanceiroNoBancoAsync(aluguel)).PagoEm);
+        Assert.Equal(1000m - 1234.56m, await loja.SaldoDaContaAsync(conta));
+    }
+
+    [FatoIntegracao]
+    public async Task CSV_e_XLSX_invalidos_devolvem_400_com_mensagem_e_nao_gravam_nada()
+    {
+        var (loja, conta) = await CenarioAsync();
+
+        var semColunas = await loja.ImportarExtratoAsync(conta, ExtratosExemplos.Csv("a;b;c\n1;2;3\n"), "x.csv");
+        Assert.Equal((400, ExtratoPlanilhaParser.ErroSemColunas), (semColunas.Codigo, semColunas.Erro));
+
+        var valorRuim = await loja.ImportarExtratoAsync(conta, ExtratosExemplos.Csv("Data;Descrição;Valor\n01/12/2026;A;dez\n"), "x.csv");
+        Assert.Equal((400, "A linha 2 do arquivo está com o valor inválido."), (valorRuim.Codigo, valorRuim.Erro));
+
+        var xlsxRuim = await loja.ImportarExtratoAsync(conta, [0x50, 0x4B, 0x03, 0x04, 1, 2, 3, 4, 5, 6, 7, 8], "x.xlsx");
+        Assert.Equal(400, xlsxRuim.Codigo);
+        Assert.Contains("Excel", xlsxRuim.Erro);
+
+        var pdf = await loja.ImportarExtratoAsync(conta, System.Text.Encoding.ASCII.GetBytes("%PDF-1.4 abc"), "x.pdf");
+        Assert.Equal((400, ExtratoPlanilhaParser.ErroFormatoDesconhecido), (pdf.Codigo, pdf.Erro));
+
+        Assert.Empty(await loja.LinhasDoExtratoAsync());
     }
 
     [FatoIntegracao]

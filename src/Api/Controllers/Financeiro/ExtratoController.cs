@@ -26,7 +26,7 @@ public class ExtratoController(ILojaAtual lojaAtual) : ControllerBase
     [RequestFormLimits(MultipartBodyLengthLimit = LimiteDoCorpo)]
     public async Task<IActionResult> Importar([FromForm] Guid contaBancariaId, IFormFile? arquivo, [FromServices] ICommandHandler<ImportarExtratoCommand> handler)
     {
-        if (arquivo is null || arquivo.Length == 0) return BadRequest(new { erro = "Escolha o arquivo OFX do extrato." });
+        if (arquivo is null || arquivo.Length == 0) return BadRequest(new { erro = "Escolha o arquivo do extrato (OFX, CSV ou Excel)." });
         if (arquivo.Length > OfxParser.TamanhoMaximoBytes) return BadRequest(new { erro = "O arquivo é grande demais (máximo de 2 MB). Baixe um período menor do extrato." });
 
         using var memoria = new MemoryStream((int)arquivo.Length);

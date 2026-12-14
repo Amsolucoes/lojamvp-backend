@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <None Include="Suporte\Ofx\*.ofx" Link="Ofx\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Suporte\Extratos\*.*" Link="Extratos\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
