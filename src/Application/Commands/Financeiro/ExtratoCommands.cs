@@ -10,3 +10,5 @@ public record CriarLancamentoDoExtratoCommand(Guid? LojaId, Guid LinhaId, CriarL
 public record MarcarLinhaExtratoJaLancadoCommand(Guid? LojaId, Guid LinhaId, MarcarJaLancadoExtratoRequest Req, Guid? UsuarioId, string? UsuarioNome);
 public record IgnorarLinhaExtratoCommand(Guid? LojaId, Guid LinhaId, Guid? UsuarioId, string? UsuarioNome);
 public record DesfazerLinhaExtratoCommand(Guid? LojaId, Guid LinhaId);
+public record PagarFaturaDoExtratoCommand(Guid? LojaId, Guid LinhaId, PagarFaturaDoExtratoRequest Req, Guid? UsuarioId, string? UsuarioNome);
+public record RegistrarTransferenciaDoExtratoCommand(Guid? LojaId, Guid LinhaId, TransferenciaDoExtratoRequest Req, Guid? UsuarioId, string? UsuarioNome);

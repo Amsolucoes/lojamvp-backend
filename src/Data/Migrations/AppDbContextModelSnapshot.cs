@@ -1304,6 +1304,10 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AntecipadoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("antecipado_id");
+
                     b.Property<Guid?>("ContaAnteriorId")
                         .HasColumnType("uuid")
                         .HasColumnName("conta_anterior_id");
@@ -1344,6 +1348,19 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("descricao");
 
+                    b.Property<Guid?>("FaturaCartaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fatura_cartao_id");
+
+                    b.Property<string>("FaturaStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("fatura_status");
+
+                    b.Property<decimal?>("FaturaValorPago")
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("fatura_valor_pago");
+
                     b.Property<string>("FitId")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -1357,6 +1374,10 @@ namespace LojaApi.src.Data.Migrations
                     b.Property<Guid?>("LancamentoCategoriaId")
                         .HasColumnType("uuid")
                         .HasColumnName("lancamento_categoria_id");
+
+                    b.Property<DateTime?>("LancamentoData")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lancamento_data");
 
                     b.Property<string>("LancamentoDescricao")
                         .HasMaxLength(150)
@@ -1387,6 +1408,10 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("tipo");
 
+                    b.Property<Guid?>("TransferenciaGrupoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transferencia_grupo_id");
+
                     b.Property<decimal>("Valor")
                         .HasColumnType("decimal(12,2)")
                         .HasColumnName("valor");
@@ -1399,6 +1424,9 @@ namespace LojaApi.src.Data.Migrations
 
                     b.HasIndex("LancamentoId")
                         .HasDatabaseName("i_x_extrato_linhas_lancamento_id");
+
+                    b.HasIndex("TransferenciaGrupoId")
+                        .HasDatabaseName("i_x_extrato_linhas_transferencia_grupo_id");
 
                     b.HasIndex("LojaId", "ContaBancariaId", "FitId")
                         .IsUnique()

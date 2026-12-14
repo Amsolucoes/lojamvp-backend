@@ -334,6 +334,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         mb.Entity<ExtratoLinha>().HasIndex(l => new { l.LojaId, l.ContaBancariaId, l.FitId }).IsUnique();
         mb.Entity<ExtratoLinha>().HasIndex(l => new { l.LojaId, l.ContaBancariaId, l.Status, l.Data });
         mb.Entity<ExtratoLinha>().HasIndex(l => l.LancamentoId);
+        mb.Entity<ExtratoLinha>().HasIndex(l => l.TransferenciaGrupoId);
 
         mb.Entity<PlanejamentoFinanceiro>()
             .HasIndex(p => p.LojaId).IsUnique();
