@@ -1,0 +1,27 @@
+﻿Extrato de conta corrente
+Nome;Cliente Exemplo
+Agência;0001
+Conta;00.000000.0
+Período do extrato;08/12/2026 a 14/12/2026
+
+Lançamentos:
+Data;Descrição;Valor;Saldo
+14/12/2026;"Pix enviado
+Loja Exemplo Ltda";-187,47;160,70
+14/12/2026;"Pix recebido
+Maria Teste";350,00;348,17
+14/12/2026;"Debito visa electron brasil
+12/12 padaria teste";-4,00;-1,83
+11/12/2026;"Pix recebido
+Joao Exemplo";400,00;402,17
+10/12/2026;"Debito aut. titulo capitalizacao
+Ab12345678";-40,86;-88,73
+10/12/2026;"Ted recebida
+Banco Exemplo sa";1.636,94;652,13
+10/12/2026;"Debito visa electron brasil
+10/12 mercado teste";-3,20;176,42
+10/12/2026;"Debito visa electron brasil
+10/12 mercado teste";-3,20;179,62
+08/12/2026;"Pix enviado
+Fornecedor Teste";-1.234,56;342,91
+
