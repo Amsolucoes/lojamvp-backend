@@ -77,12 +77,14 @@ public static partial class ExtratoPlanilhaParser
         var temConteudo = false;
 
         void FimDoCampo() { campos.Add(campo.ToString()); campo.Clear(); }
-        void FimDaLinha()
+        // Fecha a linha e diz se já passou do limite de linhas lidas
+        bool FimDaLinha()
         {
             FimDoCampo();
             if (temConteudo || campos.Count > 1 || campos[0].Length > 0) linhas.Add([.. campos]);
             campos.Clear();
             temConteudo = false;
+            return linhas.Count > MaximoDeLinhasLidas;
         }
 
         for (var i = 0; i < texto.Length; i++)
@@ -96,12 +98,12 @@ public static partial class ExtratoPlanilhaParser
             }
             if (c == '"') { aspas = true; temConteudo = true; }
             else if (c == sep) { FimDoCampo(); temConteudo = true; }
-            else if (c == '\r') { if (i + 1 < texto.Length && texto[i + 1] == '\n') i++; FimDaLinha(); if (linhas.Count > MaximoDeLinhasLidas) return null; }
-            else if (c == '\n') { FimDaLinha(); if (linhas.Count > MaximoDeLinhasLidas) return null; }
+            else if (c == '\r') { if (i + 1 < texto.Length && texto[i + 1] == '\n') i++; if (FimDaLinha()) return null; }
+            else if (c == '\n') { if (FimDaLinha()) return null; }
             else campo.Append(c);
         }
-        if (campo.Length > 0 || campos.Count > 0 || temConteudo) FimDaLinha();
-        return linhas.Count > MaximoDeLinhasLidas ? null : linhas;
+        if ((campo.Length > 0 || campos.Count > 0 || temConteudo) && FimDaLinha()) return null;
+        return linhas;
     }
 
     // ── XLSX ─────────────────────────────────────────────────────────────────
