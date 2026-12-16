@@ -138,7 +138,7 @@ public class FinanceiroLancamentosApiTests(ApiFixture api)
 
         Assert.Equal([cedo, tarde], marco.Select(x => x.GetProperty("id").GetGuid()));
         Assert.Equal(["Cedo", "Tarde", "Outro mês"], todos.Select(x => x.GetProperty("descricao").GetString()));
-        Assert.Equal(["id", "contaBancariaId", "descricao", "categoriaNome", "modo", "valor", "vencimento", "status", "pagoEm", "numeroParcela", "totalParcelas", "origem"],
+        Assert.Equal(["id", "contaBancariaId", "descricao", "categoriaNome", "modo", "valor", "vencimento", "status", "pagoEm", "formaPagamento", "numeroParcela", "totalParcelas", "origem"],
             marco[0].EnumerateObject().Select(x => x.Name));
         Assert.Equal((conta, "avulsa", 10m, "pago", "lancamento"), (marco[0].GetProperty("contaBancariaId").GetGuid(), marco[0].GetProperty("modo").GetString()!,
             marco[0].GetProperty("valor").GetDecimal(), marco[0].GetProperty("status").GetString()!, marco[0].GetProperty("origem").GetString()!));

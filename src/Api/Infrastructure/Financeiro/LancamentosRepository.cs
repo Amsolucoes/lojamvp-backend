@@ -37,7 +37,7 @@ public class LancamentosRepository(AppDbContext db) : ILancamentosRepository
 
         return q.OrderBy(l => l.Vencimento)
             .Select(l => new LancamentoListadoDto(l.Id, l.ContaBancariaId, l.Descricao, l.Categoria != null ? l.Categoria.Nome : null, l.Modo, l.Valor, l.Vencimento, l.Status,
-                l.PagoEm, l.NumeroParcela, l.TotalParcelas, "lancamento"))
+                l.PagoEm, l.FormaPagamento, l.NumeroParcela, l.TotalParcelas, "lancamento"))
             .ToListAsync();
     }
 

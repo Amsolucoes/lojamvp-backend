@@ -16,6 +16,9 @@ public static class LancamentosRegras
         return true;
     }
 
+    // Forma gravada ao criar um lançamento: só vale se ele já nasce pago; pendente não guarda forma
+    public static string? FormaGravadaAoCriar(bool jaPago, string? formaNormalizada) => jaPago ? formaNormalizada : null;
+
     public const int MinParcelasParcelamento = 2;
     public const int MaxParcelasParcelamento = 120;
     public const int MinTotalAlterado = 1;
