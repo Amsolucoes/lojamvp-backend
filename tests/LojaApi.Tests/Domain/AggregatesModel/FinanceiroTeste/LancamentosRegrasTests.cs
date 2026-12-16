@@ -73,4 +73,12 @@ public class LancamentosRegrasTests
         Assert.Equal([10m], LancamentosRegras.ValoresDasParcelasDoCartao(10m, 1));
         Assert.Equal(100m, LancamentosRegras.ValoresDasParcelasDoCartao(100m, 7).Sum());
     }
+
+    [Theory]
+    [InlineData(true, "pix", "pix")]
+    [InlineData(true, null, null)]
+    [InlineData(false, "pix", null)]
+    [InlineData(false, null, null)]
+    public void Forma_gravada_ao_criar_so_vale_para_lancamento_ja_pago(bool jaPago, string? forma, string? esperado) =>
+        Assert.Equal(esperado, LancamentosRegras.FormaGravadaAoCriar(jaPago, forma));
 }

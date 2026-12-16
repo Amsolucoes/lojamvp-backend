@@ -12,6 +12,10 @@ public class CriarLancamentoAvulsoCommandHandler(ILancamentosRepository reposito
         var (lojaIdOuNulo, req) = command;
         if (lojaIdOuNulo is not { } lojaId) return Resultado.Invalido("Loja não encontrada.");
 
+        if (!LancamentosRegras.TentarNormalizarFormaPagamento(req.FormaPagamento, out var forma))
+            return Resultado.Invalido("Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.");
+        var formaGravada = LancamentosRegras.FormaGravadaAoCriar(req.JaPago, forma);
+
         var lancamento = new LancamentoFinanceiro
         {
             LojaId = lojaId,
@@ -25,6 +29,7 @@ public class CriarLancamentoAvulsoCommandHandler(ILancamentosRepository reposito
             Vencimento = LancamentosRegras.AoMeioDia(req.Vencimento),
             Status = req.JaPago ? "pago" : "pendente",
             PagoEm = req.JaPago ? DateTime.UtcNow : null,
+            FormaPagamento = formaGravada,
         };
         repositorio.Adicionar(lancamento);
         await repositorio.SalvarAsync();

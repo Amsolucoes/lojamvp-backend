@@ -16,6 +16,10 @@ public class CriarLancamentoParceladoCommandHandler(ILancamentosRepository repos
         if (!LancamentosRegras.TotalDeParcelasValido(totalParcelas))
             return Resultado.Invalido("Número de parcelas deve ficar entre 2 e 120. Ajuste a quantidade ou a data fim.");
 
+        if (!LancamentosRegras.TentarNormalizarFormaPagamento(req.FormaPagamento, out var forma))
+            return Resultado.Invalido("Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.");
+        var formaGravada = LancamentosRegras.FormaGravadaAoCriar(req.JaPago, forma);
+
         var grupoId = Guid.NewGuid();
         var lista = new List<LancamentoFinanceiro>();
 
@@ -37,6 +41,7 @@ public class CriarLancamentoParceladoCommandHandler(ILancamentosRepository repos
                 TotalParcelas = totalParcelas,
                 Status = (req.JaPago && i == 0) ? "pago" : "pendente",
                 PagoEm = (req.JaPago && i == 0) ? DateTime.UtcNow : null,
+                FormaPagamento = i == 0 ? formaGravada : null,
             });
         }
 

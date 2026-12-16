@@ -12,6 +12,10 @@ public class CriarFixoCommandHandler(ILancamentosRepository repositorio, IGerado
         var (lojaIdOuNulo, req) = command;
         if (lojaIdOuNulo is not { } lojaId) return Resultado.Invalido("Loja não encontrada.");
 
+        if (!LancamentosRegras.TentarNormalizarFormaPagamento(req.FormaPagamento, out var forma))
+            return Resultado.Invalido("Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.");
+        var formaGravada = LancamentosRegras.FormaGravadaAoCriar(req.JaPago, forma);
+
         var fixo = new LancamentoFixo
         {
             LojaId = lojaId,
@@ -39,6 +43,7 @@ public class CriarFixoCommandHandler(ILancamentosRepository repositorio, IGerado
             {
                 primeiraOcorrencia.Status = "pago";
                 primeiraOcorrencia.PagoEm = DateTime.UtcNow;
+                primeiraOcorrencia.FormaPagamento = formaGravada;
                 await repositorio.SalvarAsync();
             }
         }

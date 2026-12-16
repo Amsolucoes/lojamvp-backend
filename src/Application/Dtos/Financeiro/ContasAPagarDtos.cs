@@ -3,7 +3,7 @@ namespace LojaApi.Application.Financeiro;
 // Dados lidos para montar Contas a Pagar e as faturas do mês (os nomes das propriedades casam com as colunas lidas no Dapper)
 
 public record LancamentoListadoDto(Guid Id, Guid ContaBancariaId, string Descricao, string? CategoriaNome, string Modo, decimal Valor, DateTime Vencimento, string Status,
-    DateTime? PagoEm, int? NumeroParcela, int? TotalParcelas, string Origem);
+    DateTime? PagoEm, string? FormaPagamento, int? NumeroParcela, int? TotalParcelas, string Origem);
 
 public record LancamentoAPagarDto(Guid Id, string Descricao, string? Observacao, string? CategoriaNome, Guid? CategoriaId, Guid ContaBancariaId, string Modo, bool Avisar, decimal Valor,
     DateTime Vencimento, string Status, DateTime? PagoEm, string? FormaPagamento, int? NumeroParcela, int? TotalParcelas);
