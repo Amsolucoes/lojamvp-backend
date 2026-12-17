@@ -115,6 +115,17 @@ public class ProdutosRepository(AppDbContext db) : IProdutosRepository
         await db.Produtos.Where(p => p.Id == id).ExecuteDeleteAsync();
     }
 
+    public Task<List<FotoDoProduto>> ListarFotosDeProdutosAsync(Guid lojaId, IReadOnlyCollection<Guid>? produtoIds)
+    {
+        var q = db.Produtos.AsNoTracking().Where(p => p.LojaId == lojaId && (p.FotoChave != null || p.FotoMiniaturaChave != null));
+        if (produtoIds != null) q = q.Where(p => produtoIds.Contains(p.Id));
+        return q.Select(p => new FotoDoProduto(p.Id, p.FotoChave, p.FotoMiniaturaChave)).ToListAsync();
+    }
+
+    public async Task LimparFotosDeProdutosAsync(Guid lojaId, IReadOnlyCollection<Guid> produtoIds) =>
+        await db.Produtos.Where(p => p.LojaId == lojaId && produtoIds.Contains(p.Id))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.FotoChave, (string?)null).SetProperty(p => p.FotoMiniaturaChave, (string?)null));
+
     public void Adicionar(Produto produto) => db.Produtos.Add(produto);
 
     // ── Variações ──

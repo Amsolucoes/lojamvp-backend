@@ -10,6 +10,7 @@ public record AtualizarStatusEmLoteCommand(Guid? LojaId, AtualizarStatusEmLoteRe
 public record ExcluirProdutoCommand(Guid? LojaId, Guid Id);
 public record AtualizarFotoProdutoCommand(Guid? LojaId, Guid ProdutoId, byte[]? Media, byte[]? Miniatura);   // a versão ~800px e a miniatura ~160px, já redimensionadas pelo navegador
 public record RemoverFotoProdutoCommand(Guid? LojaId, Guid ProdutoId);
+public record RemoverFotosDeProdutosCommand(Guid? LojaId, RemoverFotosDeProdutosRequest? Req);
 public record AdicionarVariacaoCommand(Guid? LojaId, Guid ProdutoId, SalvarVariacaoRequest Req);
 public record AtualizarVariacaoCommand(Guid? LojaId, Guid ProdutoId, Guid VariacaoId, SalvarVariacaoRequest Req);
 public record RemoverVariacaoCommand(Guid? LojaId, Guid ProdutoId, Guid VariacaoId);

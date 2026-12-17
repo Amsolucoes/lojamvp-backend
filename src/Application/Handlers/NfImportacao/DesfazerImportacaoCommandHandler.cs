@@ -1,4 +1,5 @@
 using System.Text.Json;
+using LojaApi.Application.Produtos;
 using LojaApi.Domain.NfImportacao;
 using LojaApi.Shared.Application;
 
@@ -6,7 +7,7 @@ namespace LojaApi.Application.NfImportacao;
 
 // Desfaz uma nota: tira o estoque que ela somou, apaga os produtos que só ela criou (se nunca foram vendidos),
 // inativa categorias que só ela criou e ficaram vazias, apaga os movimentos dela e libera o número para importar de novo.
-public class DesfazerImportacaoCommandHandler(INfImportacaoRepository repositorio) : ICommandHandler<DesfazerImportacaoCommand>
+public class DesfazerImportacaoCommandHandler(INfImportacaoRepository repositorio, IFotosDeProdutos fotos) : ICommandHandler<DesfazerImportacaoCommand>
 {
     public async Task<Resultado<object>> HandleAsync(DesfazerImportacaoCommand command)
     {
@@ -59,10 +60,13 @@ public class DesfazerImportacaoCommandHandler(INfImportacaoRepository repositori
         }
 
         // Só remove produto sem vendas registradas, por segurança
+        var fotosDosExcluidos = await fotos.LerAsync(lojaId, produtosParaExcluir.Distinct().ToList());   // antes de apagar as linhas
+        var excluidos = new HashSet<Guid>();
         foreach (var produtoId in produtosParaExcluir.Distinct())
         {
             if (await repositorio.ProdutoTemVendasAsync(produtoId)) continue;
             await repositorio.ExcluirProdutoComDependenciasAsync(produtoId);
+            excluidos.Add(produtoId);
         }
 
         foreach (var categoriaId in categoriasParaChecar)
@@ -81,6 +85,9 @@ public class DesfazerImportacaoCommandHandler(INfImportacaoRepository repositori
         // O mapeamento fornecedor→produto fica (ainda aponta para produtos que existem)
         nf.Desfeita = true;
         await repositorio.SalvarAsync();
+
+        // Só as fotos dos produtos que de fato saíram; melhor esforço (se o R2 falhar, o desfazer continua valendo)
+        await fotos.ApagarArquivosAsync(lojaId, fotosDosExcluidos.Where(f => excluidos.Contains(f.ProdutoId)).ToList(), limparColunas: false);
 
         return Resultado.Ok(new MensagemDto("Importação desfeita. Você já pode reimportar esta nota se quiser."));
     }

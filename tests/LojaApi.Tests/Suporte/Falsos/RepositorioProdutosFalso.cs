@@ -40,6 +40,14 @@ public sealed class RepositorioProdutosFalso : IProdutosRepository
         foreach (var p in alvo) p.Ativo = ativo;
         return Task.FromResult(alvo.Count);
     }
+    public Task<List<FotoDoProduto>> ListarFotosDeProdutosAsync(Guid lojaId, IReadOnlyCollection<Guid>? produtoIds) => Task.FromResult(
+        Produtos.Where(p => p.LojaId == lojaId && (produtoIds == null || produtoIds.Contains(p.Id)) && (p.FotoChave != null || p.FotoMiniaturaChave != null))
+            .Select(p => new FotoDoProduto(p.Id, p.FotoChave, p.FotoMiniaturaChave)).ToList());
+    public Task LimparFotosDeProdutosAsync(Guid lojaId, IReadOnlyCollection<Guid> produtoIds)
+    {
+        foreach (var p in Produtos.Where(p => p.LojaId == lojaId && produtoIds.Contains(p.Id))) { p.FotoChave = null; p.FotoMiniaturaChave = null; }
+        return Task.CompletedTask;
+    }
     public Task<bool> ProdutoTemVendasAsync(Guid id) => Task.FromResult(ProdutosVendidos.Contains(id));
 
     // ── Kits ──

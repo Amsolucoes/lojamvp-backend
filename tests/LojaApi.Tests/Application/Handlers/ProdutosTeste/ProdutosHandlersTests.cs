@@ -175,7 +175,7 @@ public class ProdutosHandlersTests
         var livre = NovoProduto("Livre");
         _repo.Variacoes.Add(new ProdutoVariacao { ProdutoId = livre.Id });
         _repo.Movimentos.Add(new MovimentoEstoque { ProdutoId = livre.Id });
-        var handler = new ExcluirProdutoCommandHandler(_repo, _fotos, NullLogger<ExcluirProdutoCommandHandler>.Instance);
+        var handler = new ExcluirProdutoCommandHandler(_repo, new FotosDeProdutosService(_repo, _fotos, NullLogger<FotosDeProdutosService>.Instance));
 
         Assert.StartsWith("Não é possível excluir: este produto já tem vendas registradas.", (await handler.HandleAsync(new(_loja, vendido.Id))).Mensagem);
         Assert.Equal(TipoResultado.NaoEncontrado, (await handler.HandleAsync(new(_loja, Guid.NewGuid()))).Tipo);

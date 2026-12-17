@@ -81,6 +81,12 @@ public class ProdutosController(ILojaAtual lojaAtual) : ControllerBase
         return resultado.Sucesso ? NoContent() : resultado.ParaResposta(this);
     }
 
+    // Apaga a foto de um ou vários produtos (corpo { produtoId, produtoIds }); POST porque DELETE com corpo costuma ser barrado por proxies
+    [HttpPost("fotos/remover")]
+    [Authorize(Roles = "admin,superadmin")]
+    public async Task<IActionResult> RemoverFotos([FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] RemoverFotosDeProdutosRequest? req, [FromServices] ICommandHandler<RemoverFotosDeProdutosCommand> handler) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), req))).ParaResposta(this);
+
     // Dois arquivos de até 2 MB (a regra está no Domain) mais o formulário
     private const int LimiteDoEnvioDeFoto = 5 * 1024 * 1024;
 
