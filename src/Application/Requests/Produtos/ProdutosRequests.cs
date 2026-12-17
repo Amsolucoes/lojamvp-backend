@@ -68,3 +68,6 @@ public record SalvarModeloRequest(
     decimal LarguraMm, decimal AlturaMm,
     string? CorTexto, string? CorFundo, string? FonteFamilia, int? EscalaFonte
 );
+
+// Apagar a foto de um ou vários produtos (pode vir só um dos campos, ou os dois: os ids são juntados sem repetir)
+public record RemoverFotosDeProdutosRequest(Guid? ProdutoId, List<Guid>? ProdutoIds);

@@ -17,6 +17,8 @@ public interface IProdutosRepository
     Task<bool> CodigoDeBarrasDeProdutoEmUsoAsync(string codigo, Guid? lojaId, Guid? ignorarProdutoId);
     Task<List<Produto>> ListarProdutosDaLojaPorIdsAsync(IEnumerable<Guid> ids, Guid? lojaId);
     Task<int> AtualizarStatusEmLoteAsync(IEnumerable<Guid> ids, bool ativo, Guid? lojaId);         // grava na hora
+    Task<List<FotoDoProduto>> ListarFotosDeProdutosAsync(Guid lojaId, IReadOnlyCollection<Guid>? produtoIds);   // só da loja e só quem tem foto; ids nulos = todos os produtos da loja
+    Task LimparFotosDeProdutosAsync(Guid lojaId, IReadOnlyCollection<Guid> produtoIds);              // zera as colunas da foto; grava na hora
     Task<bool> ProdutoTemVendasAsync(Guid id);                                                      // vendido solto ou dentro de um kit
 
     // ── Kits ──

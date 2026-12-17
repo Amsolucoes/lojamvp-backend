@@ -29,6 +29,9 @@ public record ProdutoDto(
 // Resposta do envio da foto
 public record FotoProdutoDto(string? FotoUrl, string? FotoMiniaturaUrl);
 
+// Resposta de apagar fotos em lote: apagadas, falhas no armazenamento (dá para repetir) e ignoradas (de outra loja, inexistentes ou sem foto)
+public record RemocaoDeFotosDto(int Removidas, int Falhas, int Ignoradas);
+
 // Um item do kit, com o preço e o estoque atuais do produto
 public record ComponenteKitDto(Guid ProdutoId, string Nome, decimal Quantidade, decimal PrecoVenda, decimal Estoque);
 

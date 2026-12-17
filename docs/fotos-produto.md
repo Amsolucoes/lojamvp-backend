@@ -26,8 +26,32 @@ Faltando **qualquer uma**, o armazenamento fica "desligado": o sistema funciona 
 - Trocar a foto grava as chaves novas, atualiza o produto e só então apaga as antigas. Se algo falhar depois de gravar e antes de salvar
   no banco, o que subiu é apagado. Falha ao apagar objeto vai para o log (`Não foi possível apagar a foto {Chave}`) para limpeza manual.
 
+## Apagar a foto quando o produto sai
+
+Um serviço só (`IFotosDeProdutos` / `FotosDeProdutosService`) lê as chaves **só de produtos da loja informada**, apaga os 2 arquivos de cada um
+e, quando o produto ainda existe, limpa as colunas. É idempotente; produto sem foto, inexistente ou de outra loja é ignorado; falha no R2 em um produto
+não derruba os outros (log `LojaId`/`ProdutoId` e contagem de falhas; o produto com falha mantém as colunas para tentar de novo).
+
+Nos fluxos que **removem** produto a ordem é: ler as chaves → apagar as linhas do banco → apagar no R2 em **melhor esforço** (se o R2 falhar ou estiver
+desligado, a exclusão continua valendo; só vai para o log). Fluxos em lote fazem uma chamada em lote.
+
+| Fluxo | Apaga a foto? |
+|---|---|
+| `DELETE /api/produtos/{id}` (exclusão física; recusada se já tem venda) | sim |
+| "Excluir produtos e vendas" da loja (admin) | sim, de todos os produtos da loja |
+| Excluir a loja inteira (admin) | sim |
+| Desfazer importação de NF-e | sim, dos produtos que a nota criou e que foram removidos |
+| `POST /api/produtos/fotos/remover` | sim (só a foto; o produto fica) |
+| **Inativar** (`PUT` do produto ou `status-em-lote` com `ativo=false`) | **não**: o produto continua no cadastro e pode ser reativado |
+
+Não existe exclusão lógica de produto: "excluir" é sempre física, e produto com venda só pode ser inativado. Por isso inativar **não** apaga a foto.
+
+### Contrato: `POST /api/produtos/fotos/remover` (admin/superadmin)
+Corpo: `{ "produtoId": "guid|null", "produtoIds": ["guid", ...]|null }` — pode vir só um, só o outro ou os dois (juntados, sem repetir; `Guid.Empty` é descartado).
+- 200 `{ "removidas": n, "falhas": n, "ignoradas": n }` (`ignoradas` = pedidos de outra loja, inexistentes ou sem foto)
+- 400: nenhum id válido, ou mais de 500 ids · 401 · 403 (operador) · 503 armazenamento não configurado
+
 ## Pendências
 
-- Produto **excluído logicamente** (inativado) mantém a foto. A exclusão física (`DELETE /api/produtos/{id}`) apaga do R2.
-- "Excluir produtos e vendas da loja" (painel admin) e o desfazer da importação de NF-e apagam produtos direto no banco e **não** apagam as fotos do R2.
+- Limpeza de **órfãos que já existem** (fotos de produtos removidos antes desta mudança) não foi feita: precisaria listar o bucket por prefixo `lojas/{lojaId}/`.
 - O item da venda não guarda foto; o caixa usa a lista/busca de produtos.
