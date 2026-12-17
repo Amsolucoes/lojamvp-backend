@@ -55,7 +55,8 @@ public record SituacaoLojaDto(
     string NomeLoja, string? EnderecoLoja, string? TelefoneLoja, string? LogoUrlLoja, string TipoPlano, string[] ModulosAtivos,
     int AgendaHoraInicio, int AgendaHoraFim, string? AssinaturaStatus, string? AssinaturaCartaoFinal,
     bool AgendamentoOnlineAtivo, string AgendamentoOnlineConfirmacao, string? Slug,
-    Dictionary<string, DateTime> ModulosAlteradoEm, DateTime? PausaAte, string? PausaMensagem
+    Dictionary<string, DateTime> ModulosAlteradoEm, DateTime? PausaAte, string? PausaMensagem,
+    bool ExibirFotoNoCaixa, bool FotosProdutoDisponivel   // foto do produto no caixa (a loja liga/desliga) e se o armazenamento de fotos está configurado
 );
 
 public record AgendaHorarioDto(int AgendaHoraInicio, int AgendaHoraFim);
@@ -63,6 +64,7 @@ public record AgendamentoOnlineDto(bool AgendamentoOnlineAtivo, string Agendamen
 public record ModulosDaLojaDto(string ModulosAtivos, decimal MensalidadeValor);
 public record PausaDto(DateTime? PausaAte, string? PausaMensagem);
 public record SlugDto(string? Slug);
+public record ExibirFotoNoCaixaDto(bool ExibirFotoNoCaixa);
 
 // ── Push ──
 public record ChavePushDto(string? Chave);

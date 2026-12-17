@@ -76,6 +76,13 @@ public class Produto
     public Guid? LojaId { get; set; }
     public Loja? Loja { get; set; }
 
+    // Foto (uma por produto, guardada no armazenamento de fotos): chaves do objeto; nulas = sem foto
+    [MaxLength(300)]
+    public string? FotoChave { get; set; }
+
+    [MaxLength(300)]
+    public string? FotoMiniaturaChave { get; set; }
+
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     public DateTime AtualizadoEm { get; set; } = DateTime.UtcNow;
 

@@ -44,6 +44,21 @@ public sealed class ClienteApi(HttpClient http)
         return await Ler(req);
     }
 
+    // Envia vários arquivos binários como multipart/form-data (ex.: foto do produto: "media" e "miniatura")
+    public async Task<Resposta> EnviarArquivos(HttpMethod metodo, string url, params (string Campo, string NomeArquivo, byte[] Conteudo, string TipoConteudo)[] arquivos)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent("1"), "campoDeTexto");   // garante um formulário válido mesmo sem arquivos
+        foreach (var (campo, nome, conteudo, tipo) in arquivos)
+        {
+            var parte = new ByteArrayContent(conteudo);
+            parte.Headers.ContentType = new(tipo);
+            form.Add(parte, campo, nome);
+        }
+        using var req = new HttpRequestMessage(metodo, url) { Content = form };
+        return await Ler(req);
+    }
+
     private async Task<Resposta> Enviar(HttpMethod metodo, string url, object? corpo)
     {
         using var req = new HttpRequestMessage(metodo, url);

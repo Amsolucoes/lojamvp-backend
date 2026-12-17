@@ -24,6 +24,7 @@ public record ConfigurarAgendamentoOnlineCommand(Guid? LojaId, AgendamentoOnline
 public record AlternarModuloCommand(Guid? LojaId, AlternarModuloRequest Req);
 public record ConfigurarPausaCommand(Guid? LojaId, PausaAgendamentoRequest Req);
 public record DefinirSlugCommand(Guid? LojaId, DefinirSlugRequest Req);
+public record ConfigurarExibirFotoNoCaixaCommand(Guid? LojaId, ExibirFotoNoCaixaRequest Req);
 
 // Push
 public record AssinarPushCommand(Guid UsuarioId, Guid? LojaId, AssinarRequest Req);

@@ -92,7 +92,18 @@ ASPNETCORE_ENVIRONMENT=Production
 O Railway detecta o `Dockerfile` e faz o build automaticamente.  
 As migrations rodam sozinhas na inicialização (`db.Database.Migrate()` no `Program.cs`).
 
-### 5. Observabilidade (health check, logs por loja, Sentry)
+### 5. Foto do produto (Cloudflare R2) — opcional
+As fotos dos produtos ficam no Cloudflare R2 (API compatível com S3). Veja [docs/fotos-produto.md](docs/fotos-produto.md). Variáveis (todas obrigatórias para ligar o recurso; sem alguma delas o cadastro de produtos funciona normal e o envio de foto responde "Armazenamento de fotos não configurado."):
+
+```
+R2_ACCOUNT_ID=ID_DA_CONTA_CLOUDFLARE
+R2_ACCESS_KEY_ID=CHAVE_DE_ACESSO_DO_TOKEN_R2
+R2_SECRET_ACCESS_KEY=SEGREDO_DO_TOKEN_R2
+R2_BUCKET=NOME_DO_BUCKET
+R2_PUBLIC_BASE_URL=https://fotos.seudominio.com        # URL pública do bucket, sem barra no final
+```
+
+### 6. Observabilidade (health check, logs por loja, Sentry)
 Veja [docs/observabilidade.md](docs/observabilidade.md): Healthcheck Path `/health/ready`, como filtrar logs por `lojaId`/`correlationId` e as variáveis opcionais do Sentry (`SENTRY_DSN`…).
 
 ## Conectar o frontend React

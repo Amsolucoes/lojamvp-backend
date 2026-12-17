@@ -32,6 +32,7 @@ public record AgendamentoOnlineConfigRequest(bool Ativo, string? Confirmacao, st
 public record AlternarModuloRequest(string Chave, bool Ativar);
 public record PausaAgendamentoRequest(bool Ativar, DateTime? PausaAte, string? Mensagem);
 public record DefinirSlugRequest(string Slug);
+public record ExibirFotoNoCaixaRequest(bool Exibir);
 
 // ── Push ──
 public record AssinarRequest(string Endpoint, string ChavePublica, string ChaveAuth);

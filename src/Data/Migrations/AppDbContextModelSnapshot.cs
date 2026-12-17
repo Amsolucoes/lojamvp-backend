@@ -17,10 +17,665 @@ namespace LojaApi.src.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("LojaApi.Domain.Bonificacoes.Bonificacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<decimal>("CustoUnitario")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("custo_unitario");
+
+                    b.Property<DateTime?>("EstornadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("estornada_em");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("NomeCliente")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nome_cliente");
+
+                    b.Property<string>("NomeProduto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome_produto");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("observacao");
+
+                    b.Property<Guid?>("ProdutoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("produto_id");
+
+                    b.Property<decimal>("Quantidade")
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("quantidade");
+
+                    b.Property<Guid?>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<Guid?>("VariacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variacao_id");
+
+                    b.Property<Guid?>("VendaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venda_id");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_bonificacoes");
+
+                    b.HasIndex("ClienteId")
+                        .HasDatabaseName("i_x_bonificacoes_cliente_id");
+
+                    b.HasIndex("ProdutoId")
+                        .HasDatabaseName("i_x_bonificacoes_produto_id");
+
+                    b.HasIndex("VendaId")
+                        .HasDatabaseName("i_x_bonificacoes_venda_id");
+
+                    b.HasIndex("LojaId", "ClienteId")
+                        .HasDatabaseName("i_x_bonificacoes_loja_id_cliente_id");
+
+                    b.HasIndex("LojaId", "CriadoEm")
+                        .HasDatabaseName("i_x_bonificacoes_loja_id_criado_em");
+
+                    b.ToTable("bonificacoes");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateTime>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<string>("FormaPagamento")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("forma_pagamento");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<Guid?>("MovimentoCaixaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("movimento_caixa_id");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("observacao");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("tipo");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<Guid?>("VendaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venda_id");
+
+                    b.PrimitiveCollection<Guid[]>("VendasIds")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("vendas_ids");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_movimentos_carteira");
+
+                    b.HasIndex("ClienteId")
+                        .HasDatabaseName("i_x_movimentos_carteira_cliente_id");
+
+                    b.HasIndex("VendaId")
+                        .HasDatabaseName("i_x_movimentos_carteira_venda_id");
+
+                    b.HasIndex("LojaId", "ClienteId")
+                        .HasDatabaseName("i_x_movimentos_carteira_loja_id_cliente_id");
+
+                    b.ToTable("movimentos_carteira");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.AvaliacaoChacara", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("comentario");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<int>("Nota")
+                        .HasColumnType("integer")
+                        .HasColumnName("nota");
+
+                    b.Property<int>("ReservaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reserva_id");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_avaliacoes_chacara");
+
+                    b.HasIndex("ReservaId")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_avaliacoes_chacara_reserva_id");
+
+                    b.ToTable("avaliacoes_chacara");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.ConfiguracaoPrecoChacara", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("LimitePessoasParaTaxaLimpeza")
+                        .HasColumnType("integer")
+                        .HasColumnName("limite_pessoas_para_taxa_limpeza");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<int>("MinimoPessoas")
+                        .HasColumnType("integer")
+                        .HasColumnName("minimo_pessoas");
+
+                    b.Property<int>("ParcelasAcimaLimite")
+                        .HasColumnType("integer")
+                        .HasColumnName("parcelas_acima_limite");
+
+                    b.Property<int>("ParcelasAteLimite")
+                        .HasColumnType("integer")
+                        .HasColumnName("parcelas_ate_limite");
+
+                    b.Property<decimal>("PercentualEntradaMinimo")
+                        .HasColumnType("numeric")
+                        .HasColumnName("percentual_entrada_minimo");
+
+                    b.Property<decimal>("PercentualTaxaCartao")
+                        .HasColumnType("numeric")
+                        .HasColumnName("percentual_taxa_cartao");
+
+                    b.Property<decimal>("ValorLimiteParcelas")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valor_limite_parcelas");
+
+                    b.Property<decimal>("ValorMultaNaoLimpeza")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valor_multa_nao_limpeza");
+
+                    b.Property<decimal>("ValorTaxaLimpeza")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valor_taxa_limpeza");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_configuracoes_preco_chacara");
+
+                    b.HasIndex("LojaId")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_configuracoes_preco_chacara_loja_id");
+
+                    b.ToTable("configuracoes_preco_chacara");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.FaixaPrecoChacara", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<int>("PessoasAte")
+                        .HasColumnType("integer")
+                        .HasColumnName("pessoas_ate");
+
+                    b.Property<decimal>("ValorDiariaFimSemana")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor_diaria_fim_semana");
+
+                    b.Property<decimal>("ValorDiariaSemana")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor_diaria_semana");
+
+                    b.Property<decimal>("ValorPacote2DiasFimSemana")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor_pacote2_dias_fim_semana");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_faixas_preco_chacara");
+
+                    b.HasIndex("LojaId", "PessoasAte")
+                        .HasDatabaseName("i_x_faixas_preco_chacara_loja_id_pessoas_ate");
+
+                    b.ToTable("faixas_preco_chacara");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.FotoChacara", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_fotos_chacara");
+
+                    b.HasIndex("LojaId", "Ordem")
+                        .HasDatabaseName("i_x_fotos_chacara_loja_id_ordem");
+
+                    b.ToTable("fotos_chacara");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.HorarioChacara", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Ajuste")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("ajuste");
+
+                    b.Property<string>("Hora")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hora");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_horarios_chacara");
+
+                    b.HasIndex("LojaId", "Tipo", "Hora")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_horarios_chacara_loja_id_tipo_hora");
+
+                    b.ToTable("horarios_chacara");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.InfoChacara", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AvisosUso")
+                        .HasColumnType("text")
+                        .HasColumnName("avisos_uso");
+
+                    b.Property<string>("CidadeAssinatura")
+                        .HasColumnType("text")
+                        .HasColumnName("cidade_assinatura");
+
+                    b.Property<string>("Comodidades")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("comodidades");
+
+                    b.Property<string>("ComodidadesExtras")
+                        .HasColumnType("text")
+                        .HasColumnName("comodidades_extras");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Endereco")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("endereco");
+
+                    b.Property<string>("HoraEntrada")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hora_entrada");
+
+                    b.Property<string>("HoraSaida")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hora_saida");
+
+                    b.Property<string>("LocadorCpf")
+                        .HasColumnType("text")
+                        .HasColumnName("locador_cpf");
+
+                    b.Property<string>("LocadorEndereco")
+                        .HasColumnType("text")
+                        .HasColumnName("locador_endereco");
+
+                    b.Property<string>("LocadorNome")
+                        .HasColumnType("text")
+                        .HasColumnName("locador_nome");
+
+                    b.Property<string>("LocadorRg")
+                        .HasColumnType("text")
+                        .HasColumnName("locador_rg");
+
+                    b.Property<string>("LocadorTelefone")
+                        .HasColumnType("text")
+                        .HasColumnName("locador_telefone");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("MapaEmbedUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("mapa_embed_url");
+
+                    b.Property<string>("MpAccessTokenCifrado")
+                        .HasColumnType("text")
+                        .HasColumnName("mp_access_token_cifrado");
+
+                    b.Property<bool>("MpContaPlataforma")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mp_conta_plataforma");
+
+                    b.Property<string>("MpPublicKey")
+                        .HasColumnType("text")
+                        .HasColumnName("mp_public_key");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_infos_chacara");
+
+                    b.HasIndex("LojaId")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_infos_chacara_loja_id");
+
+                    b.ToTable("infos_chacara");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.PeriodoEspecialChacara", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DataFim")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_fim");
+
+                    b.Property<DateTime>("DataInicio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_inicio");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nome");
+
+                    b.Property<decimal>("ValorTotal")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor_total");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_periodos_especiais_chacara");
+
+                    b.HasIndex("LojaId", "DataInicio", "DataFim")
+                        .HasDatabaseName("i_x_periodos_especiais_chacara_loja_id_data_inicio_data_fim");
+
+                    b.ToTable("periodos_especiais_chacara");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.Reserva", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AvisoAvaliacaoEnviado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aviso_avaliacao_enviado");
+
+                    b.Property<bool>("AvisoCheckoutEnviado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aviso_checkout_enviado");
+
+                    b.Property<bool>("AvisoExpiracaoEnviado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aviso_expiracao_enviado");
+
+                    b.Property<string>("ClienteCep")
+                        .HasColumnType("text")
+                        .HasColumnName("cliente_cep");
+
+                    b.Property<string>("ClienteCidade")
+                        .HasColumnType("text")
+                        .HasColumnName("cliente_cidade");
+
+                    b.Property<string>("ClienteDocumento")
+                        .HasColumnType("text")
+                        .HasColumnName("cliente_documento");
+
+                    b.Property<string>("ClienteEmail")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cliente_email");
+
+                    b.Property<string>("ClienteEndereco")
+                        .HasColumnType("text")
+                        .HasColumnName("cliente_endereco");
+
+                    b.Property<string>("ClienteNome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cliente_nome");
+
+                    b.Property<string>("ClienteNumero")
+                        .HasColumnType("text")
+                        .HasColumnName("cliente_numero");
+
+                    b.Property<string>("ClienteTelefone")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cliente_telefone");
+
+                    b.Property<string>("ComentarioCliente")
+                        .HasColumnType("text")
+                        .HasColumnName("comentario_cliente");
+
+                    b.Property<DateTime?>("ContratoEnviadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("contrato_enviado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateTime?>("DataConfirmacao")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_confirmacao");
+
+                    b.Property<DateTime>("DataFim")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_fim");
+
+                    b.Property<DateTime>("DataInicio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_inicio");
+
+                    b.Property<DateTime?>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<string>("FormaPagamento")
+                        .HasColumnType("text")
+                        .HasColumnName("forma_pagamento");
+
+                    b.Property<string>("HoraEntrada")
+                        .HasColumnType("text")
+                        .HasColumnName("hora_entrada");
+
+                    b.Property<string>("HoraSaida")
+                        .HasColumnType("text")
+                        .HasColumnName("hora_saida");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("MotivoCancelamento")
+                        .HasColumnType("text")
+                        .HasColumnName("motivo_cancelamento");
+
+                    b.Property<string>("MpPaymentId")
+                        .HasColumnType("text")
+                        .HasColumnName("mp_payment_id");
+
+                    b.Property<string>("MpPaymentIdCartao")
+                        .HasColumnType("text")
+                        .HasColumnName("mp_payment_id_cartao");
+
+                    b.Property<string>("MpPreferenceId")
+                        .HasColumnType("text")
+                        .HasColumnName("mp_preference_id");
+
+                    b.Property<string>("MpStatusCartao")
+                        .HasColumnType("text")
+                        .HasColumnName("mp_status_cartao");
+
+                    b.Property<string>("MpStatusPix")
+                        .HasColumnType("text")
+                        .HasColumnName("mp_status_pix");
+
+                    b.Property<int?>("NotaCliente")
+                        .HasColumnType("integer")
+                        .HasColumnName("nota_cliente");
+
+                    b.Property<string>("ObservacaoPrejuizo")
+                        .HasColumnType("text")
+                        .HasColumnName("observacao_prejuizo");
+
+                    b.Property<int>("Pessoas")
+                        .HasColumnType("integer")
+                        .HasColumnName("pessoas");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<decimal>("ValorPago")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valor_pago");
+
+                    b.Property<decimal?>("ValorPrejuizo")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valor_prejuizo");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_reservas");
+
+                    b.HasIndex("LojaId", "DataInicio", "DataFim")
+                        .HasDatabaseName("i_x_reservas_loja_id_data_inicio_data_fim");
+
+                    b.ToTable("reservas");
+                });
 
             modelBuilder.Entity("LojaApi.Models.Agendamento", b =>
                 {
@@ -165,6 +820,53 @@ namespace LojaApi.src.Data.Migrations
                     b.ToTable("ajustes_conta_bancaria");
                 });
 
+            modelBuilder.Entity("LojaApi.Models.AssinaturaCliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateTime>("DataInicio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_inicio");
+
+                    b.Property<int>("DiaVencimento")
+                        .HasColumnType("integer")
+                        .HasColumnName("dia_vencimento");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<DateTime>("MesInicioCobranca")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("mes_inicio_cobranca");
+
+                    b.Property<Guid>("PlanoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plano_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_assinaturas_cliente");
+
+                    b.ToTable("assinaturas_cliente");
+                });
+
             modelBuilder.Entity("LojaApi.Models.AssinaturaPush", b =>
                 {
                     b.Property<Guid>("Id")
@@ -214,53 +916,6 @@ namespace LojaApi.src.Data.Migrations
                         .HasDatabaseName("i_x_assinaturas_push_endpoint");
 
                     b.ToTable("assinaturas_push");
-                });
-
-            modelBuilder.Entity("LojaApi.Models.AssinaturaCliente", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("ClienteId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("cliente_id");
-
-                    b.Property<DateTime>("CriadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("criado_em");
-
-                    b.Property<DateTime>("DataInicio")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_inicio");
-
-                    b.Property<int>("DiaVencimento")
-                        .HasColumnType("integer")
-                        .HasColumnName("dia_vencimento");
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<DateTime>("MesInicioCobranca")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("mes_inicio_cobranca");
-
-                    b.Property<Guid>("PlanoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("plano_id");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_assinaturas_cliente");
-
-                    b.ToTable("assinaturas_cliente");
                 });
 
             modelBuilder.Entity("LojaApi.Models.CampoExtraLoja", b =>
@@ -1053,7 +1708,7 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnName("endereco");
 
                     b.Property<decimal?>("LimiteCarteira")
-                        .HasColumnType("numeric(10,2)")
+                        .HasColumnType("decimal(10,2)")
                         .HasColumnName("limite_carteira");
 
                     b.Property<Guid?>("LojaId")
@@ -1660,7 +2315,7 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnName("cancelado");
 
                     b.Property<decimal?>("CanceladoDesconto")
-                        .HasColumnType("numeric(10,2)")
+                        .HasColumnType("decimal(10,2)")
                         .HasColumnName("cancelado_desconto");
 
                     b.Property<DateTime?>("CanceladoEm")
@@ -1682,7 +2337,7 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnName("cancelado_por_usuario_id");
 
                     b.Property<decimal?>("CanceladoValor")
-                        .HasColumnType("numeric(10,2)")
+                        .HasColumnType("decimal(10,2)")
                         .HasColumnName("cancelado_valor");
 
                     b.Property<string>("CodigoBarras")
@@ -2154,6 +2809,10 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("endereco");
 
+                    b.Property<bool>("ExibirFotoNoCaixa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exibir_foto_no_caixa");
+
                     b.Property<string>("LogoUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -2270,159 +2929,48 @@ namespace LojaApi.src.Data.Migrations
                     b.ToTable("lojas");
                 });
 
-            modelBuilder.Entity("LojaApi.Domain.Bonificacoes.Bonificacao", b =>
+            modelBuilder.Entity("LojaApi.Models.MetaPlanejamento", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("ClienteId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("cliente_id");
-
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
 
-                    b.Property<decimal>("CustoUnitario")
-                        .HasColumnType("numeric(10,2)")
-                        .HasColumnName("custo_unitario");
-
-                    b.Property<DateTime?>("EstornadaEm")
+                    b.Property<DateTime?>("DataAlvo")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("estornada_em");
+                        .HasColumnName("data_alvo");
+
+                    b.Property<string>("Icone")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("icone");
 
                     b.Property<Guid>("LojaId")
                         .HasColumnType("uuid")
                         .HasColumnName("loja_id");
 
-                    b.Property<string>("NomeCliente")
+                    b.Property<string>("Nome")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("nome_cliente");
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nome");
 
-                    b.Property<string>("NomeProduto")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("nome_produto");
+                    b.Property<decimal>("ValorAlvo")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valor_alvo");
 
-                    b.Property<string>("Observacao")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)")
-                        .HasColumnName("observacao");
-
-                    b.Property<Guid?>("ProdutoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("produto_id");
-
-                    b.Property<decimal>("Quantidade")
-                        .HasColumnType("numeric(10,3)")
-                        .HasColumnName("quantidade");
-
-                    b.Property<Guid?>("UsuarioId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("usuario_id");
-
-                    b.Property<Guid?>("VariacaoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("variacao_id");
-
-                    b.Property<Guid?>("VendaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("venda_id");
+                    b.Property<decimal>("ValorGuardado")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valor_guardado");
 
                     b.HasKey("Id")
-                        .HasName("p_k_bonificacoes");
+                        .HasName("p_k_metas_planejamento");
 
-                    b.HasIndex("ClienteId")
-                        .HasDatabaseName("i_x_bonificacoes_cliente_id");
-
-                    b.HasIndex("ProdutoId")
-                        .HasDatabaseName("i_x_bonificacoes_produto_id");
-
-                    b.HasIndex("VendaId")
-                        .HasDatabaseName("i_x_bonificacoes_venda_id");
-
-                    b.HasIndex("LojaId", "ClienteId")
-                        .HasDatabaseName("i_x_bonificacoes_loja_id_cliente_id");
-
-                    b.HasIndex("LojaId", "CriadoEm")
-                        .HasDatabaseName("i_x_bonificacoes_loja_id_criado_em");
-
-                    b.ToTable("bonificacoes", (string)null);
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("ClienteId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("cliente_id");
-
-                    b.Property<DateTime>("CriadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("criado_em");
-
-                    b.Property<DateTime>("Data")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data");
-
-                    b.Property<string>("FormaPagamento")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("forma_pagamento");
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<Guid?>("MovimentoCaixaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("movimento_caixa_id");
-
-                    b.Property<string>("Observacao")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)")
-                        .HasColumnName("observacao");
-
-                    b.Property<string>("Tipo")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("tipo");
-
-                    b.Property<decimal>("Valor")
-                        .HasColumnType("numeric(10,2)")
-                        .HasColumnName("valor");
-
-                    b.Property<Guid?>("VendaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("venda_id");
-
-                    b.Property<Guid[]>("VendasIds")
-                        .HasColumnType("uuid[]")
-                        .HasColumnName("vendas_ids");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_movimentos_carteira");
-
-                    b.HasIndex("ClienteId")
-                        .HasDatabaseName("i_x_movimentos_carteira_cliente_id");
-
-                    b.HasIndex("VendaId")
-                        .HasDatabaseName("i_x_movimentos_carteira_venda_id");
-
-                    b.HasIndex("LojaId", "ClienteId")
-                        .HasDatabaseName("i_x_movimentos_carteira_loja_id_cliente_id");
-
-                    b.ToTable("movimentos_carteira", (string)null);
+                    b.ToTable("metas_planejamento");
                 });
 
             modelBuilder.Entity("LojaApi.Models.MovimentoCaixa", b =>
@@ -2806,7 +3354,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000009"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(6386),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 303, DateTimeKind.Utc).AddTicks(8791),
                             Descricao = "Loja em branco — você cria suas próprias categorias",
                             Icone = "🏬",
                             Nome = "Começar do zero",
@@ -2816,7 +3364,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000001"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(6486),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 303, DateTimeKind.Utc).AddTicks(9177),
                             Descricao = "Para lojas de semi joias, bijuterias e maquiagem",
                             Icone = "💍",
                             Nome = "Semi Joias e Maquiagem",
@@ -2826,7 +3374,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000002"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(6716),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(693),
                             Descricao = "Para lojas de roupas e moda",
                             Icone = "👕",
                             Nome = "Vestuário",
@@ -2836,7 +3384,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000003"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(8385),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(2886),
                             Descricao = "Para lojas de sapatos, tênis e sandálias",
                             Icone = "👟",
                             Nome = "Calçados",
@@ -2846,7 +3394,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000004"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(8652),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3109),
                             Descricao = "Para pet shops: ração a granel, petiscos, acessórios e mais",
                             Icone = "🐾",
                             Nome = "Pet Shop",
@@ -2856,7 +3404,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000005"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(8852),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3273),
                             Descricao = "Para lojas de conveniência, mercadinhos e similares",
                             Icone = "🏪",
                             Nome = "Conveniência",
@@ -2866,7 +3414,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000006"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(8997),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3513),
                             Descricao = "Para lojas de materiais de construção e ferragens",
                             Icone = "🧱",
                             Nome = "Material de Construção",
@@ -2876,7 +3424,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000007"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(9136),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3632),
                             Descricao = "Para oficinas mecânicas e lojas de autopeças, pneus e acessórios",
                             Icone = "🔧",
                             Nome = "Oficina / Auto Peças",
@@ -2886,7 +3434,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000001"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(9724),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3743),
                             Descricao = "Para banho e tosa: agenda, serviços e caixa",
                             Icone = "🐾",
                             Nome = "Banho e Tosa",
@@ -2896,7 +3444,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000002"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(9805),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3807),
                             Descricao = "Banho e tosa com venda de produtos",
                             Icone = "🐾",
                             Nome = "Banho e Tosa + Loja",
@@ -2906,7 +3454,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000003"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(1176),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3840),
                             Descricao = "Para barbearias: agenda, serviços e caixa",
                             Icone = "💈",
                             Nome = "Barbearia",
@@ -2916,7 +3464,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000004"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(1257),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3871),
                             Descricao = "Barbearia com venda de produtos",
                             Icone = "💈",
                             Nome = "Barbearia + Loja",
@@ -2926,7 +3474,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000005"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(1333),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3904),
                             Descricao = "Para salões: agenda, serviços e caixa",
                             Icone = "💇",
                             Nome = "Salão de Beleza",
@@ -2936,7 +3484,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000006"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(1386),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3939),
                             Descricao = "Salão com venda de produtos",
                             Icone = "💇",
                             Nome = "Salão de Beleza + Loja",
@@ -2946,7 +3494,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000007"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(1441),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3969),
                             Descricao = "Controle financeiro pessoal ou do seu negócio — sem loja, sem estoque",
                             Icone = "💰",
                             Nome = "Financeiro Puro",
@@ -2956,7 +3504,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000008"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(1490),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(3999),
                             Descricao = "Funil de vendas, operadoras e comissões para corretores de seguro/planos",
                             Icone = "📋",
                             Nome = "Corretora",
@@ -2966,7 +3514,7 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-000000000009"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(1542),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(4033),
                             Descricao = "Matrícula fixa, agenda semanal, chamada e controle de faltas",
                             Icone = "🧘",
                             Nome = "Pilates / Aulas em grupo",
@@ -2976,12 +3524,79 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("20000000-0000-0000-0000-00000000000a"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(1595),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(4064),
                             Descricao = "Reservas com pagamento online, contrato automático e aviso de check-out",
                             Icone = "🏡",
                             Nome = "Chácara / Temporada",
                             TipoPlanoAplica = "chacara"
                         });
+                });
+
+            modelBuilder.Entity("LojaApi.Models.PlanejamentoCategoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<Guid>("CategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_id");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tipo");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valor");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_planejamento_categorias");
+
+                    b.HasIndex("LojaId", "CategoriaId", "Tipo")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_planejamento_categorias_loja_id_categoria_id_tipo");
+
+                    b.ToTable("planejamento_categorias");
+                });
+
+            modelBuilder.Entity("LojaApi.Models.PlanejamentoFinanceiro", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loja_id");
+
+                    b.Property<decimal>("PercentualPoupanca")
+                        .HasColumnType("numeric")
+                        .HasColumnName("percentual_poupanca");
+
+                    b.Property<decimal?>("ReceitaPlanejada")
+                        .HasColumnType("numeric")
+                        .HasColumnName("receita_planejada");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_planejamentos_financeiros");
+
+                    b.HasIndex("LojaId")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_planejamentos_financeiros_loja_id");
+
+                    b.ToTable("planejamentos_financeiros");
                 });
 
             modelBuilder.Entity("LojaApi.Models.Plano", b =>
@@ -3077,6 +3692,16 @@ namespace LojaApi.src.Data.Migrations
                     b.Property<Guid?>("FornecedorId")
                         .HasColumnType("uuid")
                         .HasColumnName("fornecedor_id");
+
+                    b.Property<string>("FotoChave")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("foto_chave");
+
+                    b.Property<string>("FotoMiniaturaChave")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("foto_miniatura_chave");
 
                     b.Property<Guid?>("LojaId")
                         .HasColumnType("uuid")
@@ -3687,17 +4312,17 @@ namespace LojaApi.src.Data.Migrations
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000001"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(5246),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 302, DateTimeKind.Utc).AddTicks(5050),
                             Email = "admin@loja.com",
                             Nome = "Administrador",
                             Role = "admin",
-                            SenhaHash = "$2a$11$VGKhpA8p2IBJtS3QuwYVcuz1uyEaLPb69hSIGOZh/SPRLSkTdPLCi"
+                            SenhaHash = "$2a$11$gk3V29ynlDKolOSCJnVzyeLQB9RCxH6aJ5E107n9Tsp13of.HQfPi"
                         },
                         new
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000002"),
                             Ativo = true,
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 473, DateTimeKind.Utc).AddTicks(6172),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 303, DateTimeKind.Utc).AddTicks(5483),
                             Email = "superadmin@suaempresa.com",
                             Nome = "Super Admin",
                             Role = "superadmin",
@@ -3810,15 +4435,15 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("motivo_sem_restauracao");
 
-                    b.Property<string>("NomeFuncionario")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("nome_funcionario");
-
                     b.Property<string>("NomeClienteSnapshot")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
                         .HasColumnName("nome_cliente_snapshot");
+
+                    b.Property<string>("NomeFuncionario")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome_funcionario");
 
                     b.Property<string>("OrigemNome")
                         .HasMaxLength(50)
@@ -3842,7 +4467,7 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnName("troco");
 
                     b.Property<decimal?>("ValorCarteira")
-                        .HasColumnType("numeric(10,2)")
+                        .HasColumnType("decimal(10,2)")
                         .HasColumnName("valor_carteira");
 
                     b.HasKey("Id")
@@ -3991,40 +4616,6 @@ namespace LojaApi.src.Data.Migrations
                     b.ToTable("avaliacoes_acessorio");
                 });
 
-            modelBuilder.Entity("LojaApi.Domain.Chacara.AvaliacaoChacara", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Comentario")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("comentario");
-
-                    b.Property<DateTime>("CriadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("criado_em");
-
-                    b.Property<int>("Nota")
-                        .HasColumnType("integer")
-                        .HasColumnName("nota");
-
-                    b.Property<int>("ReservaId")
-                        .HasColumnType("integer")
-                        .HasColumnName("reserva_id");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_avaliacoes_chacara");
-
-                    b.HasIndex("ReservaId")
-                        .IsUnique()
-                        .HasDatabaseName("i_x_avaliacoes_chacara_reserva_id");
-
-                    b.ToTable("avaliacoes_chacara");
-                });
-
             modelBuilder.Entity("LojaApi.src.Models.CategoriaAcessorio", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4067,7 +4658,7 @@ namespace LojaApi.src.Data.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222201"),
                             Ativa = true,
                             Chave = "leitor_codigo_barras",
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(2303),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(6237),
                             Nome = "Leitor de código de barras",
                             Ordem = 0
                         },
@@ -4076,7 +4667,7 @@ namespace LojaApi.src.Data.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222202"),
                             Ativa = true,
                             Chave = "impressora_fiscal",
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(2317),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(6627),
                             Nome = "Impressora fiscal",
                             Ordem = 1
                         },
@@ -4085,7 +4676,7 @@ namespace LojaApi.src.Data.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222203"),
                             Ativa = true,
                             Chave = "impressora_etiquetas",
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(2326),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(6635),
                             Nome = "Impressora de etiquetas",
                             Ordem = 2
                         },
@@ -4094,7 +4685,7 @@ namespace LojaApi.src.Data.Migrations
                             Id = new Guid("22222222-2222-2222-2222-222222222204"),
                             Ativa = true,
                             Chave = "outro",
-                            CriadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(2334),
+                            CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(6643),
                             Nome = "Outro",
                             Ordem = 3
                         });
@@ -4134,49 +4725,6 @@ namespace LojaApi.src.Data.Migrations
                         .HasName("p_k_categorias_video_ajuda");
 
                     b.ToTable("categorias_video_ajuda");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.ConfiguracaoPrecoChacara", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("LimitePessoasParaTaxaLimpeza")
-                        .HasColumnType("integer")
-                        .HasColumnName("limite_pessoas_para_taxa_limpeza");
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<int>("MinimoPessoas")
-                        .HasColumnType("integer")
-                        .HasColumnName("minimo_pessoas");
-
-                    b.Property<decimal>("PercentualEntradaMinimo")
-                        .HasColumnType("numeric")
-                        .HasColumnName("percentual_entrada_minimo");
-
-                    b.Property<decimal>("ValorMultaNaoLimpeza")
-                        .HasColumnType("numeric")
-                        .HasColumnName("valor_multa_nao_limpeza");
-
-                    b.Property<decimal>("ValorTaxaLimpeza")
-                        .HasColumnType("numeric")
-                        .HasColumnName("valor_taxa_limpeza");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_configuracoes_preco_chacara");
-
-                    b.HasIndex("LojaId")
-                        .IsUnique()
-                        .HasDatabaseName("i_x_configuracoes_preco_chacara_loja_id");
-
-                    b.ToTable("configuracoes_preco_chacara");
                 });
 
             modelBuilder.Entity("LojaApi.src.Models.Etiquetas.ConfiguracaoEtiqueta", b =>
@@ -4270,44 +4818,6 @@ namespace LojaApi.src.Data.Migrations
                         .HasDatabaseName("i_x_configuracoes_etiqueta_loja_id");
 
                     b.ToTable("configuracoes_etiqueta");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.FaixaPrecoChacara", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<int>("PessoasAte")
-                        .HasColumnType("integer")
-                        .HasColumnName("pessoas_ate");
-
-                    b.Property<decimal>("ValorDiariaFimSemana")
-                        .HasColumnType("decimal(10,2)")
-                        .HasColumnName("valor_diaria_fim_semana");
-
-                    b.Property<decimal>("ValorDiariaSemana")
-                        .HasColumnType("decimal(10,2)")
-                        .HasColumnName("valor_diaria_semana");
-
-                    b.Property<decimal>("ValorPacote2DiasFimSemana")
-                        .HasColumnType("decimal(10,2)")
-                        .HasColumnName("valor_pacote2_dias_fim_semana");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_faixas_preco_chacara");
-
-                    b.HasIndex("LojaId", "PessoasAte")
-                        .HasDatabaseName("i_x_faixas_preco_chacara_loja_id_pessoas_ate");
-
-                    b.ToTable("faixas_preco_chacara");
                 });
 
             modelBuilder.Entity("LojaApi.src.Models.Fiscal.ConfiguracaoFiscal", b =>
@@ -4468,37 +4978,6 @@ namespace LojaApi.src.Data.Migrations
                         .HasDatabaseName("i_x_emissoes_fiscais_loja_id_venda_id");
 
                     b.ToTable("emissoes_fiscais");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.FotoChacara", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<int>("Ordem")
-                        .HasColumnType("integer")
-                        .HasColumnName("ordem");
-
-                    b.Property<string>("Url")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("url");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_fotos_chacara");
-
-                    b.HasIndex("LojaId", "Ordem")
-                        .HasDatabaseName("i_x_fotos_chacara_loja_id_ordem");
-
-                    b.ToTable("fotos_chacara");
                 });
 
             modelBuilder.Entity("LojaApi.src.Models.Funcionarios.ComissaoFuncionario", b =>
@@ -4774,131 +5253,6 @@ namespace LojaApi.src.Data.Migrations
                     b.ToTable("profissionais");
                 });
 
-            modelBuilder.Entity("LojaApi.Domain.Chacara.HorarioChacara", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Ajuste")
-                        .HasColumnType("decimal(10,2)")
-                        .HasColumnName("ajuste");
-
-                    b.Property<string>("Hora")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("hora");
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<int>("Ordem")
-                        .HasColumnType("integer")
-                        .HasColumnName("ordem");
-
-                    b.Property<string>("Tipo")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("tipo");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_horarios_chacara");
-
-                    b.HasIndex("LojaId", "Tipo", "Hora")
-                        .IsUnique()
-                        .HasDatabaseName("i_x_horarios_chacara_loja_id_tipo_hora");
-
-                    b.ToTable("horarios_chacara");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.InfoChacara", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AvisosUso")
-                        .HasColumnType("text")
-                        .HasColumnName("avisos_uso");
-
-                    b.Property<string>("CidadeAssinatura")
-                        .HasColumnType("text")
-                        .HasColumnName("cidade_assinatura");
-
-                    b.Property<string>("Comodidades")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("comodidades");
-
-                    b.Property<string>("ComodidadesExtras")
-                        .HasColumnType("text")
-                        .HasColumnName("comodidades_extras");
-
-                    b.Property<string>("Descricao")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("descricao");
-
-                    b.Property<string>("Endereco")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("endereco");
-
-                    b.Property<string>("HoraEntrada")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("hora_entrada");
-
-                    b.Property<string>("HoraSaida")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("hora_saida");
-
-                    b.Property<string>("LocadorCpf")
-                        .HasColumnType("text")
-                        .HasColumnName("locador_cpf");
-
-                    b.Property<string>("LocadorEndereco")
-                        .HasColumnType("text")
-                        .HasColumnName("locador_endereco");
-
-                    b.Property<string>("LocadorNome")
-                        .HasColumnType("text")
-                        .HasColumnName("locador_nome");
-
-                    b.Property<string>("LocadorRg")
-                        .HasColumnType("text")
-                        .HasColumnName("locador_rg");
-
-                    b.Property<string>("LocadorTelefone")
-                        .HasColumnType("text")
-                        .HasColumnName("locador_telefone");
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<string>("MapaEmbedUrl")
-                        .HasColumnType("text")
-                        .HasColumnName("mapa_embed_url");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_infos_chacara");
-
-                    b.HasIndex("LojaId")
-                        .IsUnique()
-                        .HasDatabaseName("i_x_infos_chacara_loja_id");
-
-                    b.ToTable("infos_chacara");
-                });
-
             modelBuilder.Entity("LojaApi.src.Models.InscricaoSessao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5109,7 +5463,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111101"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3019),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7044),
                             Chave = "servicos",
                             DisponivelParaAtivar = true,
                             Nome = "Serviços e Agenda",
@@ -5118,7 +5472,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111102"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3049),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7525),
                             Chave = "financeiro",
                             DisponivelParaAtivar = true,
                             Nome = "Financeiro (Contas a Pagar/Receber)",
@@ -5127,7 +5481,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111103"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3068),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7578),
                             Chave = "turmas",
                             DisponivelParaAtivar = true,
                             Nome = "Turmas (aulas em grupo)",
@@ -5136,7 +5490,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111104"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3076),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7585),
                             Chave = "etiquetas",
                             DisponivelParaAtivar = true,
                             Nome = "Impressão de etiquetas",
@@ -5145,7 +5499,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111105"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3086),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7593),
                             Chave = "nf",
                             DisponivelParaAtivar = true,
                             Nome = "Importação de NF",
@@ -5154,7 +5508,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111106"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3096),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7600),
                             Chave = "chacara_reservas",
                             DisponivelParaAtivar = true,
                             Nome = "Reservas (Chácara/Temporada)",
@@ -5163,7 +5517,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111107"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3106),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7606),
                             Chave = "funcionarios",
                             DisponivelParaAtivar = true,
                             Nome = "Funcionários (comissão e pagamento)",
@@ -5172,7 +5526,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111108"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3114),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7613),
                             Chave = "cupom_nao_fiscal",
                             DisponivelParaAtivar = true,
                             Nome = "Cupom não fiscal (impressora térmica)",
@@ -5181,7 +5535,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111109"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3122),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7619),
                             Chave = "ordem_servico",
                             DisponivelParaAtivar = true,
                             Nome = "Ordem de Serviço (oficina/auto peças)",
@@ -5190,7 +5544,7 @@ namespace LojaApi.src.Data.Migrations
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111110"),
-                            AtualizadoEm = new DateTime(2026, 9, 28, 18, 58, 19, 474, DateTimeKind.Utc).AddTicks(3130),
+                            AtualizadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 304, DateTimeKind.Utc).AddTicks(7626),
                             Chave = "nfce",
                             DisponivelParaAtivar = false,
                             Nome = "Emissão de Nota Fiscal (NFC-e)",
@@ -5964,45 +6318,6 @@ namespace LojaApi.src.Data.Migrations
                     b.ToTable("pedidos_acessorio");
                 });
 
-            modelBuilder.Entity("LojaApi.Domain.Chacara.PeriodoEspecialChacara", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("DataFim")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_fim");
-
-                    b.Property<DateTime>("DataInicio")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_inicio");
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("nome");
-
-                    b.Property<decimal>("ValorTotal")
-                        .HasColumnType("decimal(10,2)")
-                        .HasColumnName("valor_total");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_periodos_especiais_chacara");
-
-                    b.HasIndex("LojaId", "DataInicio", "DataFim")
-                        .HasDatabaseName("i_x_periodos_especiais_chacara_loja_id_data_inicio_data_fim");
-
-                    b.ToTable("periodos_especiais_chacara");
-                });
-
             modelBuilder.Entity("LojaApi.src.Models.ProdutoAcessorio", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6072,164 +6387,6 @@ namespace LojaApi.src.Data.Migrations
                         .HasName("p_k_produtos_acessorio");
 
                     b.ToTable("produtos_acessorio");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.Reserva", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("AvisoAvaliacaoEnviado")
-                        .HasColumnType("boolean")
-                        .HasColumnName("aviso_avaliacao_enviado");
-
-                    b.Property<bool>("AvisoCheckoutEnviado")
-                        .HasColumnType("boolean")
-                        .HasColumnName("aviso_checkout_enviado");
-
-                    b.Property<string>("ClienteCep")
-                        .HasColumnType("text")
-                        .HasColumnName("cliente_cep");
-
-                    b.Property<string>("ClienteCidade")
-                        .HasColumnType("text")
-                        .HasColumnName("cliente_cidade");
-
-                    b.Property<string>("ClienteDocumento")
-                        .HasColumnType("text")
-                        .HasColumnName("cliente_documento");
-
-                    b.Property<string>("ClienteEmail")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("cliente_email");
-
-                    b.Property<string>("ClienteEndereco")
-                        .HasColumnType("text")
-                        .HasColumnName("cliente_endereco");
-
-                    b.Property<string>("ClienteNome")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("cliente_nome");
-
-                    b.Property<string>("ClienteNumero")
-                        .HasColumnType("text")
-                        .HasColumnName("cliente_numero");
-
-                    b.Property<string>("ClienteTelefone")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("cliente_telefone");
-
-                    b.Property<string>("ComentarioCliente")
-                        .HasColumnType("text")
-                        .HasColumnName("comentario_cliente");
-
-                    b.Property<DateTime?>("ContratoEnviadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("contrato_enviado_em");
-
-                    b.Property<DateTime>("CriadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("criado_em");
-
-                    b.Property<DateTime?>("DataConfirmacao")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_confirmacao");
-
-                    b.Property<DateTime>("DataFim")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_fim");
-
-                    b.Property<DateTime>("DataInicio")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_inicio");
-
-                    b.Property<DateTime?>("ExpiraEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expira_em");
-
-                    b.Property<string>("FormaPagamento")
-                        .HasColumnType("text")
-                        .HasColumnName("forma_pagamento");
-
-                    b.Property<string>("HoraEntrada")
-                        .HasColumnType("text")
-                        .HasColumnName("hora_entrada");
-
-                    b.Property<string>("HoraSaida")
-                        .HasColumnType("text")
-                        .HasColumnName("hora_saida");
-
-                    b.Property<Guid>("LojaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("loja_id");
-
-                    b.Property<string>("MotivoCancelamento")
-                        .HasColumnType("text")
-                        .HasColumnName("motivo_cancelamento");
-
-                    b.Property<string>("MpPaymentId")
-                        .HasColumnType("text")
-                        .HasColumnName("mp_payment_id");
-
-                    b.Property<string>("MpPaymentIdCartao")
-                        .HasColumnType("text")
-                        .HasColumnName("mp_payment_id_cartao");
-
-                    b.Property<string>("MpPreferenceId")
-                        .HasColumnType("text")
-                        .HasColumnName("mp_preference_id");
-
-                    b.Property<string>("MpStatusCartao")
-                        .HasColumnType("text")
-                        .HasColumnName("mp_status_cartao");
-
-                    b.Property<string>("MpStatusPix")
-                        .HasColumnType("text")
-                        .HasColumnName("mp_status_pix");
-
-                    b.Property<int?>("NotaCliente")
-                        .HasColumnType("integer")
-                        .HasColumnName("nota_cliente");
-
-                    b.Property<string>("ObservacaoPrejuizo")
-                        .HasColumnType("text")
-                        .HasColumnName("observacao_prejuizo");
-
-                    b.Property<int>("Pessoas")
-                        .HasColumnType("integer")
-                        .HasColumnName("pessoas");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("status");
-
-                    b.Property<decimal>("Valor")
-                        .HasColumnType("decimal(10,2)")
-                        .HasColumnName("valor");
-
-                    b.Property<decimal>("ValorPago")
-                        .HasColumnType("numeric")
-                        .HasColumnName("valor_pago");
-
-                    b.Property<decimal?>("ValorPrejuizo")
-                        .HasColumnType("numeric")
-                        .HasColumnName("valor_prejuizo");
-
-                    b.HasKey("Id")
-                        .HasName("p_k_reservas");
-
-                    b.HasIndex("LojaId", "DataInicio", "DataFim")
-                        .HasDatabaseName("i_x_reservas_loja_id_data_inicio_data_fim");
-
-                    b.ToTable("reservas");
                 });
 
             modelBuilder.Entity("LojaApi.src.Models.Seguradora", b =>
@@ -6389,6 +6546,139 @@ namespace LojaApi.src.Data.Migrations
                         .HasName("p_k_videos_ajuda");
 
                     b.ToTable("videos_ajuda");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Bonificacoes.Bonificacao", b =>
+                {
+                    b.HasOne("LojaApi.Models.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("f_k_bonificacoes_clientes_cliente_id");
+
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_bonificacoes_lojas_loja_id");
+
+                    b.HasOne("LojaApi.Models.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("f_k_bonificacoes_produtos_produto_id");
+
+                    b.HasOne("LojaApi.Models.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("VendaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("f_k_bonificacoes_vendas_venda_id");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
+                {
+                    b.HasOne("LojaApi.Models.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_movimentos_carteira_clientes_cliente_id");
+
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_movimentos_carteira_lojas_loja_id");
+
+                    b.HasOne("LojaApi.Models.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("VendaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("f_k_movimentos_carteira_vendas_venda_id");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.AvaliacaoChacara", b =>
+                {
+                    b.HasOne("LojaApi.Domain.Chacara.Reserva", "Reserva")
+                        .WithMany()
+                        .HasForeignKey("ReservaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_avaliacoes_chacara__reservas_reserva_id");
+
+                    b.Navigation("Reserva");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.ConfiguracaoPrecoChacara", b =>
+                {
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_configuracoes_preco_chacara_lojas_loja_id");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.FaixaPrecoChacara", b =>
+                {
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_faixas_preco_chacara_lojas_loja_id");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.FotoChacara", b =>
+                {
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_fotos_chacara_lojas_loja_id");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.HorarioChacara", b =>
+                {
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_horarios_chacara_lojas_loja_id");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.InfoChacara", b =>
+                {
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_infos_chacara_lojas_loja_id");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.PeriodoEspecialChacara", b =>
+                {
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_periodos_especiais_chacara_lojas_loja_id");
+                });
+
+            modelBuilder.Entity("LojaApi.Domain.Chacara.Reserva", b =>
+                {
+                    b.HasOne("LojaApi.Models.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_reservas_lojas_loja_id");
                 });
 
             modelBuilder.Entity("LojaApi.Models.Agendamento", b =>
@@ -6761,57 +7051,6 @@ namespace LojaApi.src.Data.Migrations
                     b.Navigation("ContaBancaria");
                 });
 
-                        modelBuilder.Entity("LojaApi.Domain.Bonificacoes.Bonificacao", b =>
-                {
-                    b.HasOne("LojaApi.Models.Cliente", null)
-                        .WithMany()
-                        .HasForeignKey("ClienteId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("f_k_bonificacoes_clientes_cliente_id");
-
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_bonificacoes_lojas_loja_id");
-
-                    b.HasOne("LojaApi.Models.Produto", null)
-                        .WithMany()
-                        .HasForeignKey("ProdutoId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("f_k_bonificacoes_produtos_produto_id");
-
-                    b.HasOne("LojaApi.Models.Venda", null)
-                        .WithMany()
-                        .HasForeignKey("VendaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .HasConstraintName("f_k_bonificacoes_vendas_venda_id");
-                });
-
-modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
-                {
-                    b.HasOne("LojaApi.Models.Cliente", null)
-                        .WithMany()
-                        .HasForeignKey("ClienteId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_movimentos_carteira_clientes_cliente_id");
-
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_movimentos_carteira_lojas_loja_id");
-
-                    b.HasOne("LojaApi.Models.Venda", null)
-                        .WithMany()
-                        .HasForeignKey("VendaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .HasConstraintName("f_k_movimentos_carteira_vendas_venda_id");
-                });
-
             modelBuilder.Entity("LojaApi.Models.MovimentoCaixa", b =>
                 {
                     b.HasOne("LojaApi.Models.Loja", "Loja")
@@ -7042,38 +7281,6 @@ modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
                     b.Navigation("Produto");
                 });
 
-            modelBuilder.Entity("LojaApi.Domain.Chacara.AvaliacaoChacara", b =>
-                {
-                    b.HasOne("LojaApi.Domain.Chacara.Reserva", "Reserva")
-                        .WithMany()
-                        .HasForeignKey("ReservaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_avaliacoes_chacara__reservas_reserva_id");
-
-                    b.Navigation("Reserva");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.ConfiguracaoPrecoChacara", b =>
-                {
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_configuracoes_preco_chacara_lojas_loja_id");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.FaixaPrecoChacara", b =>
-                {
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_faixas_preco_chacara_lojas_loja_id");
-                });
-
             modelBuilder.Entity("LojaApi.src.Models.Fiscal.ConfiguracaoFiscal", b =>
                 {
                     b.HasOne("LojaApi.Models.Loja", "Loja")
@@ -7105,16 +7312,6 @@ modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
                     b.Navigation("Loja");
 
                     b.Navigation("Venda");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.FotoChacara", b =>
-                {
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_fotos_chacara_lojas_loja_id");
                 });
 
             modelBuilder.Entity("LojaApi.src.Models.Funcionarios.ComissaoFuncionario", b =>
@@ -7159,26 +7356,6 @@ modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
                         .HasConstraintName("f_k_fechamentos_comissao__profissionais_profissional_id");
 
                     b.Navigation("Profissional");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.HorarioChacara", b =>
-                {
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_horarios_chacara_lojas_loja_id");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.InfoChacara", b =>
-                {
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_infos_chacara_lojas_loja_id");
                 });
 
             modelBuilder.Entity("LojaApi.src.Models.InscricaoSessao", b =>
@@ -7367,26 +7544,6 @@ modelBuilder.Entity("LojaApi.Domain.Carteira.MovimentoCarteira", b =>
                     b.Navigation("Orcamento");
 
                     b.Navigation("Profissional");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.PeriodoEspecialChacara", b =>
-                {
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_periodos_especiais_chacara_lojas_loja_id");
-                });
-
-            modelBuilder.Entity("LojaApi.Domain.Chacara.Reserva", b =>
-                {
-                    b.HasOne("LojaApi.Models.Loja", null)
-                        .WithMany()
-                        .HasForeignKey("LojaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("f_k_reservas_lojas_loja_id");
                 });
 
             modelBuilder.Entity("LojaApi.src.Models.SessaoTurma", b =>

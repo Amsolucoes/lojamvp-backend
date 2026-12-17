@@ -157,7 +157,7 @@ public class ClienteLojaApiTests(ApiFixture api)
 
         Assert.Equal(["fase", "diasRestantes", "status", "mensalidadeValor", "trialAte", "proximoVencimento", "nomeLoja", "enderecoLoja", "telefoneLoja", "logoUrlLoja", "tipoPlano",
             "modulosAtivos", "agendaHoraInicio", "agendaHoraFim", "assinaturaStatus", "assinaturaCartaoFinal", "agendamentoOnlineAtivo", "agendamentoOnlineConfirmacao", "slug",
-            "modulosAlteradoEm", "pausaAte", "pausaMensagem"], j.EnumerateObject().Select(x => x.Name));
+            "modulosAlteradoEm", "pausaAte", "pausaMensagem", "exibirFotoNoCaixa", "fotosProdutoDisponivel"], j.EnumerateObject().Select(x => x.Name));
         Assert.Equal(("trial", "Trial", loja.Slug, "aprovacao"), (j.GetProperty("fase").GetString()!, j.GetProperty("status").GetString()!, j.GetProperty("slug").GetString()!, j.GetProperty("agendamentoOnlineConfirmacao").GetString()!));
         Assert.InRange(j.GetProperty("diasRestantes").GetInt32(), 6, 7);
         Assert.Contains(j.GetProperty("modulosAtivos").EnumerateArray(), m => m.GetString() == "chacara_reservas");

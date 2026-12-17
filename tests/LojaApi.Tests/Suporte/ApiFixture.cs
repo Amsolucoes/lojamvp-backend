@@ -1,6 +1,8 @@
 using LojaApi.Data;
 using LojaApi.Services;
 using LojaApi.Application.Fiscal;
+using LojaApi.Application.Produtos;
+using LojaApi.Tests.Suporte.Falsos;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -45,6 +47,9 @@ public sealed class ApiFixture : IAsyncLifetime
     // Provedor de emissão fiscal de mentira: por padrão recusa (como o real "não configurado"); o teste pode mandar autorizar.
     public ProvedorFiscalFalso ProvedorFiscal { get; } = new();
 
+    // Armazenamento de fotos (Cloudflare R2) em memória: nenhuma chamada à internet.
+    public ArmazenamentoDeFotosFalso Fotos { get; } = new();
+
     internal WebApplicationFactory<Program> Fabrica => _fabrica ?? throw new InvalidOperationException("API de teste não iniciada.");
 
     public Task InitializeAsync()
@@ -68,6 +73,8 @@ public sealed class ApiFixture : IAsyncLifetime
                 s.AddSingleton<MercadoPagoService>(MercadoPago);
                 s.RemoveAll<IProvedorFiscal>();
                 s.AddSingleton<IProvedorFiscal>(ProvedorFiscal);
+                s.RemoveAll<IArmazenamentoDeFotos>();
+                s.AddSingleton<IArmazenamentoDeFotos>(Fotos);
             });
         });
         _ = _fabrica.Server; // inicia a API (roda as migrations no banco novo)

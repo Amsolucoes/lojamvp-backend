@@ -85,6 +85,9 @@ public class Loja
     [MaxLength(60)]
     public string? Slug { get; set; }
 
+    // Mostra a foto do produto na tela do caixa (a loja liga/desliga)
+    public bool ExibirFotoNoCaixa { get; set; } = true;
+
     public int AgendaHoraInicio { get; set; } = 8;
     public int AgendaHoraFim { get; set; } = 18;
 
