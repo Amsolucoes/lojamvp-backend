@@ -60,6 +60,40 @@ public class ProdutosController(ILojaAtual lojaAtual) : ControllerBase
     public async Task<IActionResult> Deletar(Guid id, [FromServices] ICommandHandler<ExcluirProdutoCommand> handler) =>
         (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id))).ParaResposta(this);
 
+    // ── Foto (uma por produto; o navegador já redimensiona: "media" ~800px e "miniatura" ~160px) ──
+    [HttpPut("{id:guid}/foto")]
+    [Authorize(Roles = "admin,superadmin")]
+    [RequestSizeLimit(LimiteDoEnvioDeFoto)]
+    [RequestFormLimits(MultipartBodyLengthLimit = LimiteDoEnvioDeFoto)]
+    public async Task<IActionResult> AtualizarFoto(Guid id, [FromServices] ICommandHandler<AtualizarFotoProdutoCommand> handler)
+    {
+        var lojaId = await lojaAtual.ObterIdAsync(User);
+        var form = Request.HasFormContentType ? await Request.ReadFormAsync() : null;   // sem formulário: cai no "Envie a foto" (400)
+        var resultado = await handler.HandleAsync(new(lojaId, id, await LerArquivoAsync(form, "media"), await LerArquivoAsync(form, "miniatura")));
+        return resultado.ParaResposta(this);
+    }
+
+    [HttpDelete("{id:guid}/foto")]
+    [Authorize(Roles = "admin,superadmin")]
+    public async Task<IActionResult> RemoverFoto(Guid id, [FromServices] ICommandHandler<RemoverFotoProdutoCommand> handler)
+    {
+        var resultado = await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id));
+        return resultado.Sucesso ? NoContent() : resultado.ParaResposta(this);
+    }
+
+    // Dois arquivos de até 2 MB (a regra está no Domain) mais o formulário
+    private const int LimiteDoEnvioDeFoto = 5 * 1024 * 1024;
+
+    private static async Task<byte[]?> LerArquivoAsync(IFormCollection? form, string campo)
+    {
+        var arquivo = form?.Files.GetFile(campo);
+        if (arquivo is null) return null;
+        await using var origem = arquivo.OpenReadStream();
+        using var memoria = new MemoryStream();
+        await origem.CopyToAsync(memoria);
+        return memoria.ToArray();
+    }
+
     // ── Variações ─────────────────────────────────────────────────────
     [HttpGet("{id:guid}/variacoes")]
     public async Task<IActionResult> ListarVariacoes(Guid id, [FromServices] IQueryHandler<ListarVariacoesQuery> handler) =>

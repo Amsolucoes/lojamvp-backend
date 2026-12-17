@@ -8,7 +8,7 @@ public static class ProdutosApoio
 {
     // Mesmo desenho do que a API sempre devolveu: o estoque mostrado soma as variações ativas
     // O kit não tem estoque próprio: mostra quantos kits dá para montar com o estoque atual dos itens
-    public static ProdutoDto ParaDto(Produto p)
+    public static ProdutoDto ParaDto(Produto p, IArmazenamentoDeFotos fotos)
     {
         var ehKit = KitsRegras.EhKit(p.TipoVenda);
         var itens = ehKit ? p.Componentes.OrderBy(k => k.Ordem).ToList() : [];
@@ -32,7 +32,9 @@ public static class ProdutosApoio
         p.FornecedorId,
         p.Fornecedor?.Nome,
         ehKit ? itens.Select(k => new ComponenteKitDto(k.ComponenteId, k.Componente.Nome, k.Quantidade, k.Componente.PrecoVenda, k.Componente.Estoque)).ToList() : null,
-        ehKit ? KitsRegras.SomaDosPrecos(composicao, id => porProduto[id].PrecoVenda) : null
+        ehKit ? KitsRegras.SomaDosPrecos(composicao, id => porProduto[id].PrecoVenda) : null,
+        fotos.UrlPublica(p.FotoChave),
+        fotos.UrlPublica(p.FotoMiniaturaChave)
         );
     }
 

@@ -21,8 +21,13 @@ public record ProdutoDto(
     Guid? FornecedorId = null,
     string? NomeFornecedor = null,
     List<ComponenteKitDto>? Componentes = null,       // só nos kits
-    decimal? SomaPrecosComponentes = null             // quanto custariam os itens do kit comprados separados
+    decimal? SomaPrecosComponentes = null,            // quanto custariam os itens do kit comprados separados
+    string? FotoUrl = null,                           // foto (~800px) no armazenamento público; null = sem foto
+    string? FotoMiniaturaUrl = null                   // miniatura (~160px); null = sem foto
 );
+
+// Resposta do envio da foto
+public record FotoProdutoDto(string? FotoUrl, string? FotoMiniaturaUrl);
 
 // Um item do kit, com o preço e o estoque atuais do produto
 public record ComponenteKitDto(Guid ProdutoId, string Nome, decimal Quantidade, decimal PrecoVenda, decimal Estoque);

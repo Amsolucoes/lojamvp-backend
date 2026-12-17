@@ -7,7 +7,7 @@ namespace LojaApi.Application.Produtos;
 
 // Atualiza o cadastro de um produto (o estoque só muda pela tela de Estoque).
 // Kit: a lista de itens enviada substitui a anterior. Um item de kit ativo não pode ser inativado, e quem tem variações ou vendas não vira kit.
-public class AtualizarProdutoCommandHandler(IProdutosRepository repositorio) : ICommandHandler<AtualizarProdutoCommand>
+public class AtualizarProdutoCommandHandler(IProdutosRepository repositorio, IArmazenamentoDeFotos fotos) : ICommandHandler<AtualizarProdutoCommand>
 {
     public async Task<Resultado<object>> HandleAsync(AtualizarProdutoCommand command)
     {
@@ -77,6 +77,6 @@ public class AtualizarProdutoCommandHandler(IProdutosRepository repositorio) : I
         await repositorio.SalvarAsync();
 
         var atualizado = await repositorio.ObterProdutoCompletoAsync(produto.Id);
-        return Resultado.Ok(ParaDto(atualizado!));
+        return Resultado.Ok(ParaDto(atualizado!, fotos));
     }
 }

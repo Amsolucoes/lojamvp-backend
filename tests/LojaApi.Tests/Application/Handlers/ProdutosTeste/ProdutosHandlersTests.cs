@@ -5,6 +5,7 @@ using LojaApi.Shared.Application;
 using LojaApi.src.Models;
 using LojaApi.src.Models.Etiquetas;
 using LojaApi.Tests.Suporte.Falsos;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LojaApi.Tests.Application.Handlers.ProdutosTeste;
 
@@ -12,6 +13,7 @@ namespace LojaApi.Tests.Application.Handlers.ProdutosTeste;
 public class ProdutosHandlersTests
 {
     private readonly RepositorioProdutosFalso _repo = new();
+    private readonly ArmazenamentoDeFotosFalso _fotos = new();
     private readonly Guid _loja = Guid.NewGuid();
     private readonly Guid _outraLoja = Guid.NewGuid();
 
@@ -35,7 +37,7 @@ public class ProdutosHandlersTests
         NovoProduto(codigo: "111");
         var marcaDeOutra = new Marca { LojaId = _outraLoja }; _repo.Marcas.Add(marcaDeOutra);
         var fornecedorDeOutra = new Fornecedor { LojaId = _outraLoja }; _repo.Fornecedores.Add(fornecedorDeOutra);
-        var handler = new CriarProdutoCommandHandler(_repo);
+        var handler = new CriarProdutoCommandHandler(_repo, _fotos);
 
         Assert.Equal(TipoResultado.Conflito, (await handler.HandleAsync(new(_loja, Req(codigo: "111")))).Tipo);
         Assert.Equal("Marca não encontrada.", (await handler.HandleAsync(new(_loja, Req(marca: marcaDeOutra.Id)))).Mensagem);
@@ -49,7 +51,7 @@ public class ProdutosHandlersTests
     {
         var marca = new Marca { LojaId = _loja, Nome = "Bosch" }; _repo.Marcas.Add(marca);
 
-        var r = await new CriarProdutoCommandHandler(_repo).HandleAsync(new(_loja, Req("Pastilha", 7m, "999", marca.Id)));
+        var r = await new CriarProdutoCommandHandler(_repo, _fotos).HandleAsync(new(_loja, Req("Pastilha", 7m, "999", marca.Id)));
 
         Assert.Equal(TipoResultado.Ok, r.Tipo);
         var produto = Assert.Single(_repo.Produtos);
@@ -59,7 +61,7 @@ public class ProdutosHandlersTests
         Assert.Equal(1, _repo.Salvamentos);
         Assert.Equal(produto.Id, ((ProdutoDto)r.Valor!).Id);
 
-        await new CriarProdutoCommandHandler(_repo).HandleAsync(new(_loja, Req("Sem estoque", 0m)));
+        await new CriarProdutoCommandHandler(_repo, _fotos).HandleAsync(new(_loja, Req("Sem estoque", 0m)));
         Assert.Single(_repo.Movimentos);                                              // estoque zero não gera movimento
     }
 
@@ -68,7 +70,7 @@ public class ProdutosHandlersTests
     {
         var marcaQualquer = new Marca { LojaId = _outraLoja }; _repo.Marcas.Add(marcaQualquer);
 
-        var r = await new CriarProdutoCommandHandler(_repo).HandleAsync(new(null, Req(marca: marcaQualquer.Id)));
+        var r = await new CriarProdutoCommandHandler(_repo, _fotos).HandleAsync(new(null, Req(marca: marcaQualquer.Id)));
 
         Assert.Equal(TipoResultado.Ok, r.Tipo);
         Assert.Null(Assert.Single(_repo.Produtos).LojaId);
@@ -80,7 +82,7 @@ public class ProdutosHandlersTests
         var a = NovoProduto("A", 5m, codigo: "111");
         NovoProduto("B", 1m, codigo: "222");
         var deOutra = NovoProduto("Dela", loja: _outraLoja);
-        var handler = new AtualizarProdutoCommandHandler(_repo);
+        var handler = new AtualizarProdutoCommandHandler(_repo, _fotos);
 
         Assert.Equal(TipoResultado.NaoEncontrado, (await handler.HandleAsync(new(_loja, deOutra.Id, Req()))).Tipo);
         Assert.Equal(TipoResultado.Conflito, (await handler.HandleAsync(new(_loja, a.Id, Req("A", codigo: "222")))).Tipo);
@@ -96,7 +98,7 @@ public class ProdutosHandlersTests
     {
         var marcaHerdada = new Marca { LojaId = _outraLoja }; _repo.Marcas.Add(marcaHerdada);
         var produto = NovoProduto("Antigo", marca: marcaHerdada.Id);       // vínculo antigo com marca de outra loja
-        var handler = new AtualizarProdutoCommandHandler(_repo);
+        var handler = new AtualizarProdutoCommandHandler(_repo, _fotos);
 
         var mantendo = await handler.HandleAsync(new(_loja, produto.Id, Req("Antigo editado", marca: marcaHerdada.Id)));
         var outraMarcaDeOutra = new Marca { LojaId = _outraLoja }; _repo.Marcas.Add(outraMarcaDeOutra);
@@ -116,12 +118,12 @@ public class ProdutosHandlersTests
         _repo.Variacoes.Add(new ProdutoVariacao { ProdutoId = p.Id, Estoque = 10, Ativo = false });
         var deOutra = NovoProduto("Dela", loja: _outraLoja);
 
-        var dto = (ProdutoDto)(await new BuscarProdutoQueryHandler(_repo).HandleAsync(new(_loja, p.Id))).Valor!;
-        var lista = (List<ProdutoDto>)(await new ListarProdutosQueryHandler(_repo).HandleAsync(new(_loja, null, null, null, null))).Valor!;
+        var dto = (ProdutoDto)(await new BuscarProdutoQueryHandler(_repo, _fotos).HandleAsync(new(_loja, p.Id))).Valor!;
+        var lista = (List<ProdutoDto>)(await new ListarProdutosQueryHandler(_repo, _fotos).HandleAsync(new(_loja, null, null, null, null))).Valor!;
 
         Assert.Equal((5m, 2), (dto.Estoque, dto.Variacoes!.Count));
         Assert.Equal("Camisa", Assert.Single(lista).Nome);
-        Assert.Equal(TipoResultado.NaoEncontrado, (await new BuscarProdutoQueryHandler(_repo).HandleAsync(new(_loja, deOutra.Id))).Tipo);
+        Assert.Equal(TipoResultado.NaoEncontrado, (await new BuscarProdutoQueryHandler(_repo, _fotos).HandleAsync(new(_loja, deOutra.Id))).Tipo);
     }
 
     [Fact]
@@ -173,7 +175,7 @@ public class ProdutosHandlersTests
         var livre = NovoProduto("Livre");
         _repo.Variacoes.Add(new ProdutoVariacao { ProdutoId = livre.Id });
         _repo.Movimentos.Add(new MovimentoEstoque { ProdutoId = livre.Id });
-        var handler = new ExcluirProdutoCommandHandler(_repo);
+        var handler = new ExcluirProdutoCommandHandler(_repo, _fotos, NullLogger<ExcluirProdutoCommandHandler>.Instance);
 
         Assert.StartsWith("Não é possível excluir: este produto já tem vendas registradas.", (await handler.HandleAsync(new(_loja, vendido.Id))).Mensagem);
         Assert.Equal(TipoResultado.NaoEncontrado, (await handler.HandleAsync(new(_loja, Guid.NewGuid()))).Tipo);

@@ -33,6 +33,12 @@ public class LojaController(ILojaAtual lojaAtual) : ControllerBase
     public async Task<IActionResult> ConfigurarPausa([FromBody] PausaAgendamentoRequest req, [FromServices] ICommandHandler<ConfigurarPausaCommand> handler) =>
         (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), req))).ParaResposta(this);
 
+    // A loja liga/desliga a foto do produto na tela do caixa (só o administrador)
+    [HttpPatch("exibir-foto-caixa")]
+    [Authorize(Roles = "admin,superadmin")]
+    public async Task<IActionResult> ConfigurarExibirFotoNoCaixa([FromBody] ExibirFotoNoCaixaRequest req, [FromServices] ICommandHandler<ConfigurarExibirFotoNoCaixaCommand> handler) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), req))).ParaResposta(this);
+
     [HttpPatch("slug")]
     public async Task<IActionResult> DefinirSlug([FromBody] DefinirSlugRequest req, [FromServices] ICommandHandler<DefinirSlugCommand> handler) =>
         (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), req))).ParaResposta(this);

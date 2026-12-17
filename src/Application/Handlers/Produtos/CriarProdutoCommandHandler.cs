@@ -7,7 +7,7 @@ namespace LojaApi.Application.Produtos;
 
 // Cadastra um produto; se já nasce com estoque, registra o movimento de "Estoque inicial".
 // Kit: leva a lista de itens (produto + quantidade); não tem estoque próprio e o custo vem da soma dos itens.
-public class CriarProdutoCommandHandler(IProdutosRepository repositorio) : ICommandHandler<CriarProdutoCommand>
+public class CriarProdutoCommandHandler(IProdutosRepository repositorio, IArmazenamentoDeFotos fotos) : ICommandHandler<CriarProdutoCommand>
 {
     public async Task<Resultado<object>> HandleAsync(CriarProdutoCommand command)
     {
@@ -64,6 +64,6 @@ public class CriarProdutoCommandHandler(IProdutosRepository repositorio) : IComm
         await repositorio.SalvarAsync();
 
         var criado = await repositorio.ObterProdutoCompletoAsync(produto.Id);
-        return Resultado.Ok(ParaDto(criado!));
+        return Resultado.Ok(ParaDto(criado!, fotos));
     }
 }

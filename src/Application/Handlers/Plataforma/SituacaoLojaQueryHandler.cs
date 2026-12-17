@@ -1,3 +1,4 @@
+using LojaApi.Application.Produtos;
 using LojaApi.Domain.Plataforma;
 using LojaApi.Shared.Application;
 
@@ -5,7 +6,7 @@ namespace LojaApi.Application.Plataforma;
 
 // Situação da assinatura e configurações da loja (fase trial/carência/ativo/bloqueado, módulos, agenda, link, pausa).
 // Superadmin (sem loja) recebe só a fase fixa "superadmin".
-public class SituacaoLojaQueryHandler(IPlataformaRepository repositorio) : IQueryHandler<SituacaoLojaQuery>
+public class SituacaoLojaQueryHandler(IPlataformaRepository repositorio, IArmazenamentoDeFotos fotos) : IQueryHandler<SituacaoLojaQuery>
 {
     public async Task<Resultado<object>> HandleAsync(SituacaoLojaQuery query)
     {
@@ -21,6 +22,7 @@ public class SituacaoLojaQueryHandler(IPlataformaRepository repositorio) : IQuer
             loja.Nome, loja.Endereco, loja.Telefone, loja.LogoUrl, loja.TipoPlano, PlataformaRegras.SepararModulos(loja.ModulosAtivos),
             loja.AgendaHoraInicio, loja.AgendaHoraFim, loja.AssinaturaStatus, loja.AssinaturaCartaoFinal,
             loja.AgendamentoOnlineAtivo, string.IsNullOrEmpty(loja.AgendamentoOnlineConfirmacao) ? "aprovacao" : loja.AgendamentoOnlineConfirmacao, loja.Slug,
-            loja.ModulosAlteradoEm, loja.PausaAte, loja.PausaMensagem));
+            loja.ModulosAlteradoEm, loja.PausaAte, loja.PausaMensagem,
+            loja.ExibirFotoNoCaixa, fotos.Disponivel));
     }
 }
