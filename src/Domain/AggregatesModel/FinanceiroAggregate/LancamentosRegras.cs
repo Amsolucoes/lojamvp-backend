@@ -19,6 +19,17 @@ public static class LancamentosRegras
     // Forma gravada ao criar um lançamento: só vale se ele já nasce pago; pendente não guarda forma
     public static string? FormaGravadaAoCriar(bool jaPago, string? formaNormalizada) => jaPago ? formaNormalizada : null;
 
+    // Forma ao EDITAR um lançamento. informada: null = campo ausente (mantém); vazio = limpa; valor = grava normalizado.
+    // Só vale para lançamento pago: pendente ignora o que veio (e mantém o que tem). Forma desconhecida devolve false (vale até para pendente).
+    public static bool TentarDecidirFormaAoEditar(string? informada, string statusAtual, string? formaAtual, out string? formaFinal)
+    {
+        formaFinal = formaAtual;
+        if (informada is null) return true;
+        if (!TentarNormalizarFormaPagamento(informada, out var normalizada)) return false;
+        if (statusAtual == "pago") formaFinal = normalizada;
+        return true;
+    }
+
     public const int MinParcelasParcelamento = 2;
     public const int MaxParcelasParcelamento = 120;
     public const int MinTotalAlterado = 1;

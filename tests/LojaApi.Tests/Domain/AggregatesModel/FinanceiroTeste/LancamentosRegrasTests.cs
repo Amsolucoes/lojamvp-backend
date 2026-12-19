@@ -81,4 +81,27 @@ public class LancamentosRegrasTests
     [InlineData(false, null, null)]
     public void Forma_gravada_ao_criar_so_vale_para_lancamento_ja_pago(bool jaPago, string? forma, string? esperado) =>
         Assert.Equal(esperado, LancamentosRegras.FormaGravadaAoCriar(jaPago, forma));
+
+    // ── Forma de pagamento ao editar: ausente mantém, vazio limpa, valor grava normalizado, pendente ignora, inválida recusa ──
+
+    [Theory]
+    [InlineData(null, "pago", "pix", true, "pix")]               // campo ausente: não mexe
+    [InlineData(null, "pago", null, true, null)]
+    [InlineData("", "pago", "pix", true, null)]                  // vazio: limpa
+    [InlineData("   ", "pago", "pix", true, null)]
+    [InlineData("boleto", "pago", "pix", true, "boleto")]        // valor: troca
+    [InlineData(" PIX ", "pago", null, true, "pix")]             // normaliza
+    [InlineData("Transferência", "pago", "pix", true, "transferencia")]
+    [InlineData("pix", "pendente", null, true, null)]            // pendente: ignora o que veio
+    [InlineData("", "pendente", "boleto", true, "boleto")]       // pendente: nem limpa
+    [InlineData(null, "pendente", null, true, null)]
+    [InlineData("cheque", "pago", "pix", false, "pix")]          // desconhecida: recusa (mesmo pendente)
+    [InlineData("cheque", "pendente", null, false, null)]
+    public void Forma_ao_editar_decide_entre_manter_limpar_gravar_e_ignorar(string? informada, string status, string? atual, bool valida, string? esperada)
+    {
+        var ok = LancamentosRegras.TentarDecidirFormaAoEditar(informada, status, atual, out var nova);
+
+        Assert.Equal(valida, ok);
+        Assert.Equal(esperada, nova);
+    }
 }
