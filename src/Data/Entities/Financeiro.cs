@@ -97,7 +97,7 @@ public class LancamentoFinanceiro
     // Origem, se veio de um lançamento fixo (aluguel, etc.)
     public Guid? LancamentoFixoId { get; set; }
 
-    // Como foi pago (informativo, não muda saldo): pix | boleto | debito | dinheiro | transferencia | outro
+    // Como foi pago (informativo, não muda saldo): pix | boleto | debito | credito | dinheiro | transferencia | outro
     [MaxLength(20)]
     public string? FormaPagamento { get; set; }
 

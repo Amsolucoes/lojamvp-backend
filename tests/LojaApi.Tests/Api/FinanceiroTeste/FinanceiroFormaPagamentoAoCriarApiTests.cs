@@ -7,7 +7,7 @@ namespace LojaApi.Tests.Api.FinanceiroTeste;
 [Collection(ColecaoApi.Nome)]
 public class FinanceiroFormaPagamentoAoCriarApiTests(ApiFixture api)
 {
-    private const string Invalida = "Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.";
+    private const string Invalida = "Forma de pagamento inválida. Use pix, boleto, débito, crédito, dinheiro, transferência ou outro.";
 
     private static string? Forma(JsonElement linha) =>
         linha.GetProperty("formaPagamento").ValueKind == JsonValueKind.Null ? null : linha.GetProperty("formaPagamento").GetString();
@@ -143,5 +143,23 @@ public class FinanceiroFormaPagamentoAoCriarApiTests(ApiFixture api)
         Assert.Equal((400, Invalida), await Erro(loja.Painel.Post($"{Rota}/fixos", Fixo(conta, true, "cheque"))));
         Assert.Equal((400, Invalida), await Erro(loja.Painel.Post($"{Rota}/fixos", Fixo(conta, false, "cheque"))));
         Assert.Equal(fixos, (await api.FixosNoBancoAsync(loja.Id)).Count);
+    }
+
+    [FatoIntegracao]
+    public async Task Credito_e_aceito_e_normalizado_no_avulso_no_parcelado_e_no_fixo()
+    {
+        var loja = await api.NovaLojaAsync();
+        var conta = await loja.ContaPelaApiAsync();
+
+        var avulso = (await loja.Painel.Post($"{Rota}/lancamentos/avulso", Avulso(conta, true, " Crédito "))).Json.GetProperty("id").GetGuid();
+        var parcelado = await loja.Painel.Post($"{Rota}/lancamentos/parcelado", Parcelado(conta, true, "CRÉDITO"));
+        var fixo = await loja.Painel.Post($"{Rota}/fixos", Fixo(conta, true, "credito"));
+
+        Assert.Equal("credito", (await api.LancamentoNoBancoPorIdAsync(avulso)).FormaPagamento);
+        Assert.Equal(200, parcelado.Codigo);
+        Assert.Equal(200, fixo.Codigo);
+        var todas = await api.LancamentosDaLojaNoBancoAsync(loja.Id);
+        Assert.Equal(2, todas.Count(l => l.Status == "pago" && l.FormaPagamento == "credito" && l.Id != avulso));   // 1ª parcela e 1ª ocorrência do fixo
+        Assert.Equal((400, Invalida), await Erro(loja.Painel.Post($"{Rota}/lancamentos/avulso", Avulso(conta, true, "cartão"))));   // fora da lista continua 400
     }
 }
