@@ -3,7 +3,9 @@ namespace LojaApi.Domain.Financeiro;
 // Regras puras dos lançamentos financeiros (sem banco): vencimento, dia dos fixos, parcelamento e divisão em parcelas de cartão.
 public static class LancamentosRegras
 {
-    public static readonly string[] FormasDePagamento = ["pix", "boleto", "debito", "dinheiro", "transferencia", "outro"];
+    public static readonly string[] FormasDePagamento = ["pix", "boleto", "debito", "credito", "dinheiro", "transferencia", "outro"];   // lista fechada (sem texto livre)
+
+    public const string MensagemFormaPagamentoInvalida = "Forma de pagamento inválida. Use pix, boleto, débito, crédito, dinheiro, transferência ou outro.";
 
     // Texto livre -> forma conhecida (sem maiúscula/acento); vazio vira null; desconhecida devolve false
     public static bool TentarNormalizarFormaPagamento(string? texto, out string? forma)

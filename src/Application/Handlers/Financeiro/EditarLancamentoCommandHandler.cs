@@ -16,7 +16,7 @@ public class EditarLancamentoCommandHandler(ILancamentosRepository repositorio, 
 
         // A forma de pagamento vale só para esta linha (nunca se propaga às outras parcelas/ocorrências) e só se ela está paga
         if (!LancamentosRegras.TentarDecidirFormaAoEditar(req.FormaPagamento, lanc.Status, lanc.FormaPagamento, out var formaFinal))
-            return Resultado.Invalido("Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.");
+            return Resultado.Invalido(LancamentosRegras.MensagemFormaPagamentoInvalida);
 
         lanc.FormaPagamento = formaFinal;   // nenhum modo abaixo mexe na forma: as pendentes que recebem a edição em lote não têm forma
 

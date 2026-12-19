@@ -17,7 +17,7 @@ public class CriarLancamentoParceladoCommandHandler(ILancamentosRepository repos
             return Resultado.Invalido("Número de parcelas deve ficar entre 2 e 120. Ajuste a quantidade ou a data fim.");
 
         if (!LancamentosRegras.TentarNormalizarFormaPagamento(req.FormaPagamento, out var forma))
-            return Resultado.Invalido("Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.");
+            return Resultado.Invalido(LancamentosRegras.MensagemFormaPagamentoInvalida);
         var formaGravada = LancamentosRegras.FormaGravadaAoCriar(req.JaPago, forma);
 
         var grupoId = Guid.NewGuid();

@@ -104,4 +104,37 @@ public class LancamentosRegrasTests
         Assert.Equal(valida, ok);
         Assert.Equal(esperada, nova);
     }
+
+    // ── Lista fechada de formas (com crédito) ──
+
+    [Fact]
+    public void A_lista_de_formas_e_fechada_e_inclui_credito()
+    {
+        Assert.Equal(["pix", "boleto", "debito", "credito", "dinheiro", "transferencia", "outro"], LancamentosRegras.FormasDePagamento);
+        Assert.Equal("Forma de pagamento inválida. Use pix, boleto, débito, crédito, dinheiro, transferência ou outro.", LancamentosRegras.MensagemFormaPagamentoInvalida);
+    }
+
+    [Theory]
+    [InlineData("credito", "credito")]
+    [InlineData("Crédito", "credito")]
+    [InlineData(" CRÉDITO ", "credito")]
+    [InlineData("Débito", "debito")]
+    [InlineData("cartao", null)]       // texto livre / fora da lista
+    [InlineData("crédito parcelado", null)]
+    public void Normaliza_credito_e_recusa_o_que_nao_esta_na_lista(string texto, string? esperada)
+    {
+        var ok = LancamentosRegras.TentarNormalizarFormaPagamento(texto, out var forma);
+
+        Assert.Equal(esperada != null, ok);
+        Assert.Equal(esperada, forma);
+    }
+
+    [Theory]
+    [InlineData("Crédito", "pago", "pix", "credito")]
+    [InlineData("credito", "pago", null, "credito")]
+    public void Editar_aceita_credito_na_conta_paga(string informada, string status, string? atual, string esperada)
+    {
+        Assert.True(LancamentosRegras.TentarDecidirFormaAoEditar(informada, status, atual, out var nova));
+        Assert.Equal(esperada, nova);
+    }
 }

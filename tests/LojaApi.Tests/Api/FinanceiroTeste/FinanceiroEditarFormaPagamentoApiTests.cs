@@ -7,7 +7,7 @@ namespace LojaApi.Tests.Api.FinanceiroTeste;
 [Collection(ColecaoApi.Nome)]
 public class FinanceiroEditarFormaPagamentoApiTests(ApiFixture api)
 {
-    private const string Invalida = "Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.";
+    private const string Invalida = "Forma de pagamento inválida. Use pix, boleto, débito, crédito, dinheiro, transferência ou outro.";
 
     private static string? Forma(JsonElement linha) =>
         linha.GetProperty("formaPagamento").ValueKind == JsonValueKind.Null ? null : linha.GetProperty("formaPagamento").GetString();
@@ -165,5 +165,25 @@ public class FinanceiroEditarFormaPagamentoApiTests(ApiFixture api)
         Assert.Equal(404, (await outra.Painel.Put($"{Rota}/lancamentos/{id}?modo=unica", Corpo(contaDaOutra, forma: "boleto"))).Codigo);
 
         Assert.Equal("pix", await FormaNoBancoAsync(id));
+    }
+
+    [FatoIntegracao]
+    public async Task Credito_e_aceito_na_edicao_e_no_pagar_em_lote_e_texto_livre_continua_400()
+    {
+        var loja = await api.NovaLojaAsync();
+        var conta = await loja.ContaPelaApiAsync();
+        var paga = await PagoComFormaAsync(loja, conta, "pix");
+        var pendente = await loja.AvulsoPelaApiAsync(conta, jaPago: false);
+
+        (await loja.Painel.Put($"{Rota}/lancamentos/{paga}?modo=unica", Corpo(conta, forma: " Crédito "))).DeveSerSucesso();
+        (await loja.Painel.Post($"{Rota}/lancamentos/pagar-lote", new { ids = new[] { pendente }, forma = "conta", contaBancariaId = conta, formaPagamento = "CRÉDITO" })).DeveSerSucesso();
+
+        Assert.Equal("credito", await FormaNoBancoAsync(paga));
+        Assert.Equal("credito", await FormaNoBancoAsync(pendente));
+        var invalida = await loja.Painel.Put($"{Rota}/lancamentos/{paga}?modo=unica", Corpo(conta, forma: "cartão de crédito"));
+        Assert.Equal((400, Invalida), (invalida.Codigo, invalida.Erro));
+        var outro = await loja.AvulsoPelaApiAsync(conta, jaPago: false);
+        var lote = await loja.Painel.Post($"{Rota}/lancamentos/pagar-lote", new { ids = new[] { outro }, forma = "conta", contaBancariaId = conta, formaPagamento = "cheque" });
+        Assert.Equal((400, Invalida), (lote.Codigo, lote.Erro));
     }
 }

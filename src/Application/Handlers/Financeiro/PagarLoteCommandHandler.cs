@@ -35,7 +35,7 @@ public class PagarLoteCommandHandler(ILancamentosRepository repositorio, IFinanc
         if (erroDescontoForma is not null) return Resultado.Invalido(erroDescontoForma);
 
         if (!LancamentosRegras.TentarNormalizarFormaPagamento(req.FormaPagamento, out var formaPagamento))
-            return Resultado.Invalido("Forma de pagamento inválida. Use pix, boleto, débito, dinheiro, transferência ou outro.");
+            return Resultado.Invalido(LancamentosRegras.MensagemFormaPagamentoInvalida);
         formaPagamento = PagamentoEmLoteRegras.FormaDePagamentoGravada(req.Forma, formaPagamento);
 
         var agora = DateTime.UtcNow;
