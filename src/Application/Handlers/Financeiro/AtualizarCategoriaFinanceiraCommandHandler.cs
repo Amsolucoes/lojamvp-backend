@@ -1,3 +1,4 @@
+using LojaApi.Domain.Financeiro;
 using LojaApi.Shared.Application;
 
 namespace LojaApi.Application.Financeiro;
@@ -9,12 +10,15 @@ public class AtualizarCategoriaFinanceiraCommandHandler(IFinanceiroRepository re
     {
         var (lojaId, id, req) = command;
         if (lojaId is null) return Resultado.NaoEncontrado();
+        var erroIcone = FinanceiroRegras.ValidarIconeDaCategoria(req.Icone);
+        if (erroIcone != null) return Resultado.Invalido(erroIcone);
+
         var cat = await repositorio.ObterCategoriaAsync(id, lojaId.Value);
         if (cat is null) return Resultado.NaoEncontrado();
 
         cat.Nome = req.Nome.Trim();
         cat.Tipo = req.Tipo;
-        cat.Icone = req.Icone;
+        cat.Icone = FinanceiroRegras.IconeDaCategoria(req.Icone);
         await repositorio.SalvarAsync();
 
         return Resultado.Ok(new CategoriaFinanceiraDto(cat.Id, cat.Nome, cat.Tipo, cat.Icone));

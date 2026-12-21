@@ -19,6 +19,18 @@ public static class FinanceiroRegras
     public static bool CategoriaEquivalente(string nomeExistente, string tipoExistente, string nomeNovoNormalizado, string tipoNovo) =>
         NormalizarNomeCategoria(nomeExistente) == nomeNovoNormalizado && (tipoExistente == tipoNovo || tipoExistente == "ambos" || tipoNovo == "ambos");
 
+    // Categoria nunca fica sem ícone: sem informar, vale a etiqueta. A coluna é varchar(4) e o banco conta caracteres (não bytes), então o limite é 4.
+    public const string IconePadraoDaCategoria = "\U0001F3F7\uFE0F";   // 🏷️
+    public const int MaxIconeDaCategoria = 4;
+
+    public static string IconeDaCategoria(string? icone) => string.IsNullOrWhiteSpace(icone) ? IconePadraoDaCategoria : icone.Trim();
+
+    // Mensagem de erro se o ícone informado não cabe na coluna (vazio é válido: vira o padrão)
+    public static string? ValidarIconeDaCategoria(string? icone) =>
+        string.IsNullOrWhiteSpace(icone) || icone.Trim().EnumerateRunes().Count() <= MaxIconeDaCategoria
+            ? null
+            : $"O ícone da categoria é longo demais. Use um emoji ou até {MaxIconeDaCategoria} caracteres.";
+
     public static readonly (string Nome, string Tipo, string Icone)[] CategoriasPadrao =
     [
         ("Aluguel", "pagar", "🏠"),

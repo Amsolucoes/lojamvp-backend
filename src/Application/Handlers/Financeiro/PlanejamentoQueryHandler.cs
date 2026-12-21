@@ -59,7 +59,7 @@ public class PlanejamentoQueryHandler(IPlanejamentoRepository planejamento, IRel
             {
                 categoriaId = c.Id,
                 nome = c.Nome,
-                icone = c.Icone ?? RelatoriosRegras.IconeDaCategoria,
+                icone = FinanceiroRegras.IconeDaCategoria(c.Icone),
                 ativo = teto?.Ativo ?? false,
                 valor = teto?.Valor ?? 0m,
                 gastoAvulso = avulso,
