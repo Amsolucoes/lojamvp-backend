@@ -48,4 +48,51 @@ public class FinanceiroRegrasTests
         Assert.Equal("Transferência de Banco", FinanceiroRegras.ObservacaoDaTransferencia("de", "Banco", null));
         Assert.Equal("Transferência de Banco", FinanceiroRegras.ObservacaoDaTransferencia("de", "Banco", "  "));
     }
+
+    // ── Ícone da categoria: nunca fica sem ícone ──
+
+    private const string Etiqueta = "\U0001F3F7\uFE0F";   // 🏷️ (etiqueta + seletor de emoji)
+
+    [Theory]
+    [InlineData(null, Etiqueta)]
+    [InlineData("", Etiqueta)]
+    [InlineData("   ", Etiqueta)]
+    [InlineData("🏠", "🏠")]
+    [InlineData("  🏠  ", "🏠")]
+    [InlineData(" \t💧\n", "💧")]
+    public void Icone_da_categoria_cai_no_padrao_quando_vazio_e_apara_quando_vem(string? informado, string esperado) =>
+        Assert.Equal(esperado, FinanceiroRegras.IconeDaCategoria(informado));
+
+    [Fact]
+    public void O_icone_padrao_da_categoria_e_a_etiqueta()
+    {
+        Assert.Equal(Etiqueta, FinanceiroRegras.IconePadraoDaCategoria);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("🏠", true)]
+    [InlineData(Etiqueta, true)]            // 2 caracteres do banco (a coluna é varchar(4), conta caracteres e não bytes)
+    [InlineData("  🏠  ", true)]            // o limite vale depois de aparar
+    [InlineData("abcd", true)]              // 4 = no limite
+    [InlineData("abcde", false)]
+    [InlineData("👨‍👩‍👧", false)]            // família: 5 caracteres (3 pessoas + 2 ligações)
+    public void Icone_da_categoria_respeita_o_tamanho_da_coluna(string? icone, bool valido)
+    {
+        var erro = FinanceiroRegras.ValidarIconeDaCategoria(icone);
+
+        Assert.Equal(valido, erro is null);
+        if (!valido) Assert.Equal("O ícone da categoria é longo demais. Use um emoji ou até 4 caracteres.", erro);
+    }
+
+    [Fact]
+    public void Todas_as_categorias_padrao_tem_icone_valido()
+    {
+        Assert.All(FinanceiroRegras.CategoriasPadrao, c =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(c.Icone));
+            Assert.Null(FinanceiroRegras.ValidarIconeDaCategoria(c.Icone));
+        });
+    }
 }

@@ -1,5 +1,6 @@
 using LojaApi.Application.Financeiro;
 using LojaApi.Data;
+using LojaApi.Domain.Financeiro;
 using LojaApi.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -67,13 +68,14 @@ public class FinanceiroRepository(AppDbContext db) : IFinanceiroRepository
 
     // ── Categorias ──
 
-    public Task<List<CategoriaFinanceiraDto>> ListarCategoriasAtivasAsync(Guid lojaId, string? tipo)
+    public async Task<List<CategoriaFinanceiraDto>> ListarCategoriasAtivasAsync(Guid lojaId, string? tipo)
     {
         var q = db.CategoriasFinanceiras.Where(c => c.LojaId == lojaId && c.Ativa);
         if (!string.IsNullOrEmpty(tipo))
             q = q.Where(c => c.Tipo == tipo || c.Tipo == "ambos");
 
-        return q.OrderBy(c => c.Nome).Select(c => new CategoriaFinanceiraDto(c.Id, c.Nome, c.Tipo, c.Icone)).ToListAsync();
+        var categorias = await q.OrderBy(c => c.Nome).Select(c => new { c.Id, c.Nome, c.Tipo, c.Icone }).ToListAsync();
+        return categorias.Select(c => new CategoriaFinanceiraDto(c.Id, c.Nome, c.Tipo, FinanceiroRegras.IconeDaCategoria(c.Icone))).ToList();   // categoria antiga sem ícone aparece com o padrão
     }
 
     public Task<List<CategoriaFinanceira>> ListarCategoriasDaLojaAsync(Guid lojaId) =>
