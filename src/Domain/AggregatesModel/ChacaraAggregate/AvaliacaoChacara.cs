@@ -17,6 +17,9 @@ public class AvaliacaoChacara
 
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 
+    // O dono pode esconder a avaliação do site público sem apagá-la (a nota continua na média e no total)
+    public bool OcultaNoSite { get; set; }
+
     public static bool NotaValida(int nota) => nota >= 1 && nota <= 5;
 
     private static string? Limpar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();

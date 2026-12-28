@@ -241,7 +241,7 @@ public class SiteChacaraService(
 
     // ── Avaliações no site público ───────────────────────────────────────────
 
-    // Média e total consideram TODAS as avaliações da loja; os itens são só as com comentário, da mais recente para a mais antiga.
+    // Média e total consideram TODAS as avaliações da loja (inclusive as ocultas); os itens são só as com comentário e não ocultas, da mais recente para a mais antiga.
     // Só nome abreviado, nota, comentário e data: nunca e-mail, telefone, documento nem o id da reserva.
     public async Task<Resultado<object>> AvaliacoesAsync(string slug, int pagina, int porPagina)
     {
@@ -254,7 +254,7 @@ public class SiteChacaraService(
         var resumo = await daLoja.GroupBy(_ => 1).Select(g => new { Total = g.Count(), Soma = g.Sum(a => a.Nota) }).FirstOrDefaultAsync();
 
         var itens = await daLoja
-            .Where(a => a.Comentario != null && a.Comentario.Trim() != "")
+            .Where(a => !a.OcultaNoSite && a.Comentario != null && a.Comentario.Trim() != "")   // ocultas ficam de fora dos comentários, mas contam na média e no total
             .OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id)
             .Skip((pag - 1) * tamanho).Take(tamanho)
             .Select(a => new { Nome = a.Reserva!.ClienteNome, a.Nota, a.Comentario, a.CriadoEm })

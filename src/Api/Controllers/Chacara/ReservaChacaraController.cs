@@ -25,6 +25,11 @@ public class ReservaChacaraController(ReservasChacaraService servico, ILojaAtual
         [FromQuery] DateTime? de = null, [FromQuery] DateTime? ate = null) =>
         (await servico.ListarPerdidasAsync(await LojaId(), pagina, porPagina, mes, ano, de, ate)).ParaResposta(this);
 
+    // Esconde (ou volta a mostrar) a avaliação da reserva no site público, sem apagá-la
+    [HttpPatch("{id:int}/avaliacao-site")]
+    public async Task<IActionResult> OcultarAvaliacaoNoSite(int id, [FromBody] OcultarAvaliacaoNoSiteRequest req) =>
+        (await servico.OcultarAvaliacaoNoSiteAsync(await LojaId(), id, req)).ParaResposta(this);
+
     [HttpPatch("{id:int}/marcar-expirada")]
     public async Task<IActionResult> MarcarExpirada(int id) =>
         (await servico.MarcarExpiradaAsync(await LojaId(), id)).ParaResposta(this);

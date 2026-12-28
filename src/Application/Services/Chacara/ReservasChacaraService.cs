@@ -44,7 +44,7 @@ public class ReservasChacaraService(AppDbContext db, ReservaChacaraNotificacaoSe
         var avaliacoes = await db.AvaliacoesChacara
             .AsNoTracking()
             .Where(a => ids.Contains(a.ReservaId))
-            .Select(a => new { a.ReservaId, Avaliacao = new AvaliacaoDaReserva(a.Nota, a.Comentario, a.CriadoEm) })
+            .Select(a => new { a.ReservaId, Avaliacao = new AvaliacaoDaReserva(a.Nota, a.Comentario, a.CriadoEm, a.OcultaNoSite) })
             .ToDictionaryAsync(a => a.ReservaId, a => a.Avaliacao);
         foreach (var r in lista) r.AvaliacaoChacara = avaliacoes.GetValueOrDefault(r.Id);
 
@@ -156,6 +156,20 @@ public class ReservasChacaraService(AppDbContext db, ReservaChacaraNotificacaoSe
 
         await db.SaveChangesAsync();
         return Resultado.Ok(new { reserva.Id, reserva.NotaCliente, reserva.ComentarioCliente });
+    }
+
+    // O dono esconde (ou volta a mostrar) a avaliação da reserva no site público, sem apagá-la. Idempotente.
+    public async Task<Resultado<object>> OcultarAvaliacaoNoSiteAsync(Guid? lojaId, int id, OcultarAvaliacaoNoSiteRequest req)
+    {
+        var reserva = await BuscarAsync(lojaId, id);
+        if (reserva is null) return Resultado.NaoEncontrado();
+
+        var avaliacao = await db.AvaliacoesChacara.FirstOrDefaultAsync(a => a.ReservaId == id);
+        if (avaliacao is null) return Resultado.Invalido("Esta reserva ainda não tem avaliação.");
+
+        avaliacao.OcultaNoSite = req.Oculta;
+        await db.SaveChangesAsync();
+        return Resultado.Ok(new { id, oculta = avaliacao.OcultaNoSite });
     }
 
     public async Task<Resultado<object>> ManterNegociacaoAsync(Guid? lojaId, int id)
