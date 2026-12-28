@@ -328,7 +328,7 @@ public class ReservasChacaraApiTests(ApiFixture api)
     public async Task Dashboard_marca_os_dias_ocupados_do_mes()
     {
         var loja = await api.PrepararParaReservasAsync();
-        var dia = Datas.Sexta();
+        var dia = Datas.SextaNoMesmoMes();   // sexta a domingo no mesmo mês: o teste não depende de "hoje" fazer o fim de semana cruzar a virada do mês/ano
         await loja.CriarReservaManualAsync(dia, dia.AddDays(2), valor: 2200, valorPago: 0);
 
         var json = (await loja.Painel.Get($"/api/chacara/dashboard?ano={dia.Year}")).Json;
