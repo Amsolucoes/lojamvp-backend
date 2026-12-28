@@ -239,6 +239,35 @@ public class SiteChacaraService(
         return Resultado.Ok(new { mensagem = "Avaliação enviada, obrigado!" });
     }
 
+    // ── Avaliações no site público ───────────────────────────────────────────
+
+    // Média e total consideram TODAS as avaliações da loja; os itens são só as com comentário, da mais recente para a mais antiga.
+    // Só nome abreviado, nota, comentário e data: nunca e-mail, telefone, documento nem o id da reserva.
+    public async Task<Resultado<object>> AvaliacoesAsync(string slug, int pagina, int porPagina)
+    {
+        var loja = await BuscarLojaAsync(slug);
+        if (loja is null) return Resultado.NaoEncontrado(PaginaNaoEncontrada);
+
+        var (pag, tamanho) = AvaliacoesPublicasRegras.Paginar(pagina, porPagina);
+        var daLoja = db.AvaliacoesChacara.AsNoTracking().Where(a => a.Reserva!.LojaId == loja.Id);
+
+        var resumo = await daLoja.GroupBy(_ => 1).Select(g => new { Total = g.Count(), Soma = g.Sum(a => a.Nota) }).FirstOrDefaultAsync();
+
+        var itens = await daLoja
+            .Where(a => a.Comentario != null && a.Comentario.Trim() != "")
+            .OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id)
+            .Skip((pag - 1) * tamanho).Take(tamanho)
+            .Select(a => new { Nome = a.Reserva!.ClienteNome, a.Nota, a.Comentario, a.CriadoEm })
+            .ToListAsync();
+
+        return Resultado.Ok(new
+        {
+            media = AvaliacoesPublicasRegras.Media(resumo?.Soma ?? 0, resumo?.Total ?? 0),
+            total = resumo?.Total ?? 0,
+            itens = itens.Select(i => new { nome = AvaliacoesPublicasRegras.NomePublico(i.Nome), nota = i.Nota, comentario = i.Comentario, data = i.CriadoEm }).ToList(),
+        });
+    }
+
     // ── Página da chácara ────────────────────────────────────────────────────
 
     public async Task<Resultado<object>> DadosAsync(string slug)

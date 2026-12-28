@@ -1,4 +1,5 @@
 using LojaApi.Application.Chacara;
+using LojaApi.Domain.Chacara;
 using LojaApi.Shared.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -63,6 +64,11 @@ public class PublicoChacaraController(SiteChacaraService site, PagamentoReservaC
     [AllowAnonymous]
     public async Task<IActionResult> CancelarPeloCliente(string slug, int id) =>
         (await pagamento.CancelarPeloClienteAsync(slug, id)).ParaResposta(this);
+
+    // O que os clientes disseram da chácara (site público): média e total de todas as avaliações e os comentários mais recentes
+    [HttpGet("avaliacoes")]
+    public async Task<IActionResult> Avaliacoes(string slug, [FromQuery] int pagina = 1, [FromQuery] int porPagina = AvaliacoesPublicasRegras.PorPaginaPadrao) =>
+        (await site.AvaliacoesAsync(slug, pagina, porPagina)).ParaResposta(this);
 
     [HttpGet("dados")]
     public async Task<IActionResult> Dados(string slug) =>
