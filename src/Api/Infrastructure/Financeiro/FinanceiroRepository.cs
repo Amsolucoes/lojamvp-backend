@@ -64,6 +64,15 @@ public class FinanceiroRepository(AppDbContext db) : IFinanceiroRepository
     }
 
     public void Adicionar(ContaBancaria conta) => db.ContasBancarias.Add(conta);
+    public async Task<(int Total, List<AjusteContaBancaria> Itens)> ListarAjustesDaContaAsync(Guid lojaId, Guid contaId, int pagina, int porPagina)
+    {
+        var q = db.AjustesContaBancaria.AsNoTracking().Where(a => a.LojaId == lojaId && a.ContaBancariaId == contaId);
+        var total = await q.CountAsync();
+        var itens = await q.OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id)
+            .Skip((pagina - 1) * porPagina).Take(porPagina).ToListAsync();
+        return (total, itens);
+    }
+
     public void Adicionar(AjusteContaBancaria ajuste) => db.AjustesContaBancaria.Add(ajuste);
 
     // ── Categorias ──
