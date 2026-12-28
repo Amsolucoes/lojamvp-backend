@@ -11,6 +11,15 @@ public static class Datas
         return d.AddDays(7 * semanasAFrente);
     }
 
+    // Primeira sexta (a partir da semana indicada) cujo fim de semana (sexta a domingo) fica inteiro no MESMO mês e ano.
+    // Para testes que somam dias por mês/ano e não podem depender de "hoje" fazer o fim de semana cruzar a virada do mês ou do ano.
+    public static DateTime SextaNoMesmoMes(int aPartirDaSemana = 0)
+    {
+        var semana = aPartirDaSemana;
+        while (Sexta(semana).Month != Domingo(semana).Month) semana++;
+        return Sexta(semana);
+    }
+
     public static DateTime Segunda(int semanasAFrente = 0) => Sexta(semanasAFrente).AddDays(3);
     public static DateTime Sabado(int semanasAFrente = 0) => Sexta(semanasAFrente).AddDays(1);
     public static DateTime Domingo(int semanasAFrente = 0) => Sexta(semanasAFrente).AddDays(2);
