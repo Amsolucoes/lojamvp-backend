@@ -1,4 +1,5 @@
 using LojaApi.Data;
+using LojaApi.Domain.Chacara;
 using LojaApi.Shared.Application;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,8 +65,9 @@ public class DashboardChacaraService(AppDbContext db)
             var ultimoDia = primeiroDia.AddMonths(1).AddDays(-1);
             var diasNoMes = ultimoDia.Day;
 
+            // O recorte do mês é por DIA (OcupacaoDoMesRegras): quem começa no último dia entra nesse mês
             var reservasDoMes = confirmadas
-                .Where(r => r.DataInicio <= ultimoDia && r.DataFim >= primeiroDia)
+                .Where(r => OcupacaoDoMesRegras.TocaOMes(r.DataInicio, r.DataFim, primeiroDia))
                 .ToList();
 
             int diasOcupados = 0;
@@ -74,38 +76,30 @@ public class DashboardChacaraService(AppDbContext db)
             decimal pendenteMes = 0;
             foreach (var r in reservasDoMes)
             {
-                var inicioInterv = r.DataInicio > primeiroDia ? r.DataInicio : primeiroDia;
-                var fimInterv = r.DataFim < ultimoDia ? r.DataFim : ultimoDia;
-                var diasNesseMes = (int)Math.Round((fimInterv - inicioInterv).TotalDays) + 1;
-                var totalDiasReserva = (int)Math.Round((r.DataFim - r.DataInicio).TotalDays) + 1;
-                var proporcao = totalDiasReserva > 0 ? (decimal)diasNesseMes / totalDiasReserva : 0;
+                var diasNesseMes = OcupacaoDoMesRegras.DiasNoMes(r.DataInicio, r.DataFim, primeiroDia);
 
                 diasOcupados += diasNesseMes;
                 // Receita, pago e pendente alocados proporcionalmente quando a reserva atravessa a virada do mês
-                receita += r.Valor * proporcao;
-                pagoMes += r.ValorPago * proporcao;
-                pendenteMes += (r.Valor - r.ValorPago) * proporcao;
+                receita += OcupacaoDoMesRegras.ParteDoValor(r.Valor, r.DataInicio, r.DataFim, primeiroDia);
+                pagoMes += OcupacaoDoMesRegras.ParteDoValor(r.ValorPago, r.DataInicio, r.DataFim, primeiroDia);
+                pendenteMes += OcupacaoDoMesRegras.ParteDoValor(r.Valor - r.ValorPago, r.DataInicio, r.DataFim, primeiroDia);
             }
 
             var percentualOcupado = diasNoMes > 0 ? Math.Round((decimal)diasOcupados / diasNoMes * 100, 1) : 0;
 
             // Mesma lógica de proporção, agora pras reservas em negociação desse mês
             var negociacaoDoMes = emNegociacao
-                .Where(r => r.DataInicio <= ultimoDia && r.DataFim >= primeiroDia)
+                .Where(r => OcupacaoDoMesRegras.TocaOMes(r.DataInicio, r.DataFim, primeiroDia))
                 .ToList();
 
             int diasOcupadosNegociacao = 0;
             decimal valorNegociacaoMes = 0;
             foreach (var r in negociacaoDoMes)
             {
-                var inicioInterv = r.DataInicio > primeiroDia ? r.DataInicio : primeiroDia;
-                var fimInterv = r.DataFim < ultimoDia ? r.DataFim : ultimoDia;
-                var diasNesseMes = (int)Math.Round((fimInterv - inicioInterv).TotalDays) + 1;
-                var totalDiasReserva = (int)Math.Round((r.DataFim - r.DataInicio).TotalDays) + 1;
-                var proporcao = totalDiasReserva > 0 ? (decimal)diasNesseMes / totalDiasReserva : 0;
+                var diasNesseMes = OcupacaoDoMesRegras.DiasNoMes(r.DataInicio, r.DataFim, primeiroDia);
 
                 diasOcupadosNegociacao += diasNesseMes;
-                valorNegociacaoMes += (r.Valor - r.ValorPago) * proporcao;
+                valorNegociacaoMes += OcupacaoDoMesRegras.ParteDoValor(r.Valor - r.ValorPago, r.DataInicio, r.DataFim, primeiroDia);
             }
 
             var percentualNegociacao = diasNoMes > 0 ? Math.Round((decimal)diasOcupadosNegociacao / diasNoMes * 100, 1) : 0;
@@ -154,10 +148,11 @@ public class DashboardChacaraService(AppDbContext db)
 
         // Totais do período mostrado (o ano escolhido, ou os meses da janela antiga): somam as mesmas partes
         // proporcionais dos meses, então batem com a lista; as quantidades contam reservas que tocam o período
+        // (por dia, como nos meses: quem começa no último dia do período também conta)
         var inicioPeriodo = mesBase;
-        var fimPeriodo = mesBase.AddMonths(totalMeses).AddDays(-1);
-        var totalReservas = confirmadas.Count(r => r.DataInicio <= fimPeriodo && r.DataFim >= inicioPeriodo);
-        var totalNegociacao = emNegociacao.Count(r => r.DataInicio <= fimPeriodo && r.DataFim >= inicioPeriodo);
+        var depoisDoPeriodo = mesBase.AddMonths(totalMeses);
+        var totalReservas = confirmadas.Count(r => r.DataInicio.Date < depoisDoPeriodo && r.DataFim.Date >= inicioPeriodo);
+        var totalNegociacao = emNegociacao.Count(r => r.DataInicio.Date < depoisDoPeriodo && r.DataFim.Date >= inicioPeriodo);
 
         return Resultado.Ok(new
         {
