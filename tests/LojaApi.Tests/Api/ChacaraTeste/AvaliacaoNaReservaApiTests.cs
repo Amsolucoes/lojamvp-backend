@@ -41,7 +41,8 @@ public class AvaliacaoNaReservaApiTests(ApiFixture api)
         var r = Reserva((await loja.Painel.Get("/api/chacara/reservas")).Json, id);
 
         var av = r.GetProperty("avaliacaoChacara");
-        Assert.Equal(["nota", "comentario", "criadoEm"], av.EnumerateObject().Select(x => x.Name));   // só isso: sem vazar o resto
+        Assert.Equal(["nota", "comentario", "criadoEm", "ocultaNoSite"], av.EnumerateObject().Select(x => x.Name));
+        Assert.False(av.GetProperty("ocultaNoSite").GetBoolean());   // por padrão aparece no site   // só isso: sem vazar o resto
         Assert.Equal((4, "Ótima estadia"), (av.GetProperty("nota").GetInt32(), av.GetProperty("comentario").GetString()));
         Assert.Equal(quando, av.GetProperty("criadoEm").GetDateTime().ToUniversalTime());
     }

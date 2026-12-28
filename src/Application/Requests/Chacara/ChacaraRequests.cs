@@ -39,6 +39,7 @@ public record ConfirmarComPagamentoRequest(decimal? ValorPago);
 public record RegistrarPrejuizoRequest(decimal? Valor, string? Observacao);
 
 public record AvaliarClienteRequest(int? Nota, string? Comentario);
+public record OcultarAvaliacaoNoSiteRequest(bool Oculta);
 
 public record RegistrarPagamentoRequest(decimal Valor);
 

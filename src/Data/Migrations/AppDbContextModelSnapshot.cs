@@ -197,6 +197,10 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("nota");
 
+                    b.Property<bool>("OcultaNoSite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("oculta_no_site");
+
                     b.Property<int>("ReservaId")
                         .HasColumnType("integer")
                         .HasColumnName("reserva_id");
