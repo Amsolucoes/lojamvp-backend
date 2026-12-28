@@ -34,9 +34,20 @@ public class ReservasChacaraService(AppDbContext db, ReservaChacaraNotificacaoSe
         await ExpirarReservasVencidasAsync(lojaId.Value);
 
         var lista = await db.Reservas
+            .AsNoTracking()
             .Where(r => r.LojaId == lojaId)
             .OrderByDescending(r => r.CriadoEm)
             .ToListAsync();
+
+        // Uma consulta só para as avaliações de todas as reservas da lista (sem N+1); os ids já são só desta loja
+        var ids = lista.Select(r => r.Id).ToList();
+        var avaliacoes = await db.AvaliacoesChacara
+            .AsNoTracking()
+            .Where(a => ids.Contains(a.ReservaId))
+            .Select(a => new { a.ReservaId, Avaliacao = new AvaliacaoDaReserva(a.Nota, a.Comentario, a.CriadoEm) })
+            .ToDictionaryAsync(a => a.ReservaId, a => a.Avaliacao);
+        foreach (var r in lista) r.AvaliacaoChacara = avaliacoes.GetValueOrDefault(r.Id);
+
         return Resultado.Ok(lista);
     }
 
