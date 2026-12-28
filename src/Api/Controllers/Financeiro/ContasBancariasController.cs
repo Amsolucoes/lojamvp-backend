@@ -36,8 +36,8 @@ public class ContasBancariasController(ILojaAtual lojaAtual) : ControllerBase
     // Histórico da conta: ajustes, entradas/saídas manuais e transferências (mais recentes primeiro, paginado)
     [HttpGet("contas/{id:guid}/movimentacoes")]
     public async Task<IActionResult> ListarMovimentacoes(Guid id, [FromServices] IQueryHandler<ListarMovimentacoesDaContaQuery> handler,
-        [FromQuery] int pagina = 1, [FromQuery] int porPagina = 30) =>
-        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, pagina, porPagina))).ParaResposta(this);
+        [FromQuery] int pagina = 1, [FromQuery] int porPagina = 30, [FromQuery] int? ano = null, [FromQuery] int? mes = null) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, pagina, porPagina, ano, mes))).ParaResposta(this);
 
     [HttpPost("contas/transferencia")]
     public async Task<IActionResult> TransferirEntreContas([FromBody] TransferenciaContaRequest req, [FromServices] ICommandHandler<TransferirEntreContasCommand> handler) =>

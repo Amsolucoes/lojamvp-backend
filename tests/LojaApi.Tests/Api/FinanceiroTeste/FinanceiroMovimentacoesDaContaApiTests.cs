@@ -116,7 +116,8 @@ public class FinanceiroMovimentacoesDaContaApiTests(ApiFixture api)
         var r = await loja.Painel.Get(Movs(conta));
 
         Assert.Equal(200, r.Codigo);
-        Assert.Equal(["total", "itens"], r.Json.EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["total", "itens", "totalEntradas", "totalSaidas"], r.Json.EnumerateObject().Select(x => x.Name));
+        Assert.Equal((0m, 0m), (r.Json.GetProperty("totalEntradas").GetDecimal(), r.Json.GetProperty("totalSaidas").GetDecimal()));
         Assert.Equal(0, r.Json.GetProperty("total").GetInt32());
         Assert.Empty(r.Json.GetProperty("itens").EnumerateArray());
     }
