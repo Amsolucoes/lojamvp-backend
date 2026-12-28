@@ -4,4 +4,4 @@ namespace LojaApi.Application.Financeiro;
 
 public record ListarContasQuery(Guid? LojaId);
 public record ListarCategoriasFinanceirasQuery(Guid? LojaId, string? Tipo);
-public record ListarMovimentacoesDaContaQuery(Guid? LojaId, Guid ContaId, int Pagina, int PorPagina);
+public record ListarMovimentacoesDaContaQuery(Guid? LojaId, Guid ContaId, int Pagina, int PorPagina, int? Ano = null, int? Mes = null);

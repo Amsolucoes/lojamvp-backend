@@ -64,13 +64,21 @@ public class FinanceiroRepository(AppDbContext db) : IFinanceiroRepository
     }
 
     public void Adicionar(ContaBancaria conta) => db.ContasBancarias.Add(conta);
-    public async Task<(int Total, List<AjusteContaBancaria> Itens)> ListarAjustesDaContaAsync(Guid lojaId, Guid contaId, int pagina, int porPagina)
+    public async Task<AjustesDaContaPaginaDto> ListarAjustesDaContaAsync(Guid lojaId, Guid contaId, DateTime? de, DateTime? ate, int pagina, int porPagina)
     {
         var q = db.AjustesContaBancaria.AsNoTracking().Where(a => a.LojaId == lojaId && a.ContaBancariaId == contaId);
-        var total = await q.CountAsync();
+        if (de.HasValue) q = q.Where(a => a.CriadoEm >= de.Value);
+        if (ate.HasValue) q = q.Where(a => a.CriadoEm < ate.Value);
+
+        // Totais do filtro inteiro, com o sinal de cada tipo (saída subtrai; o ajuste já vem com sinal): positivos são entradas, negativos são saídas
+        var resumo = await q.Select(a => new { Sinal = a.Tipo == "saida" ? -a.Valor : a.Valor })
+            .GroupBy(_ => 1)
+            .Select(g => new { Total = g.Count(), Entradas = g.Sum(x => x.Sinal > 0 ? x.Sinal : 0m), Saidas = g.Sum(x => x.Sinal < 0 ? -x.Sinal : 0m) })
+            .FirstOrDefaultAsync();
+
         var itens = await q.OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id)
             .Skip((pagina - 1) * porPagina).Take(porPagina).ToListAsync();
-        return (total, itens);
+        return new(resumo?.Total ?? 0, resumo?.Entradas ?? 0m, resumo?.Saidas ?? 0m, itens);
     }
 
     public void Adicionar(AjusteContaBancaria ajuste) => db.AjustesContaBancaria.Add(ajuste);

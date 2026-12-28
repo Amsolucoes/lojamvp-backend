@@ -44,6 +44,19 @@ public static class FinanceiroRegras
     // Valor da movimentação com sinal: entrada soma, saída subtrai; no ajuste a diferença já vem calculada e com sinal
     public static decimal ValorComSinalDaMovimentacao(string tipo, decimal valor) => tipo == "saida" ? -valor : valor;
 
+    // Filtro por mês das movimentações: ano e mês só valem juntos. Devolve o intervalo [dia 1 00:00 UTC, dia 1 do mês seguinte 00:00 UTC)
+    // ou o erro; sem nenhum dos dois não há filtro (tudo nulo).
+    public static (string? Erro, DateTime? Inicio, DateTime? Fim) PeriodoDasMovimentacoes(int? ano, int? mes)
+    {
+        if (ano is null && mes is null) return (null, null, null);
+        if (ano is null || mes is null) return ("Informe ano e mês juntos.", null, null);
+        if (mes < 1 || mes > 12) return ("Mês inválido.", null, null);
+        if (ano < 2000 || ano > 2100) return ("Ano inválido.", null, null);
+
+        var inicio = new DateTime(ano.Value, mes.Value, 1, 0, 0, 0, DateTimeKind.Utc);
+        return (null, inicio, inicio.AddMonths(1));
+    }
+
     public const int MovimentacoesPorPaginaPadrao = 30;
     public const int MovimentacoesPorPaginaMaximo = 100;
 

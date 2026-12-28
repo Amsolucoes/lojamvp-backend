@@ -140,4 +140,44 @@ public class FinanceiroRegrasTests
     [InlineData(3, 500, 3, 100)]             // no máximo 100
     public void Paginacao_das_movimentacoes_fica_dentro_do_limite(int pagina, int porPagina, int paginaEsperada, int tamanhoEsperado) =>
         Assert.Equal((paginaEsperada, tamanhoEsperado), FinanceiroRegras.PaginarMovimentacoes(pagina, porPagina));
+
+    // ── Filtro por mês das movimentações da conta ──
+
+    [Fact]
+    public void Sem_ano_e_mes_nao_filtra()
+    {
+        var (erro, inicio, fim) = FinanceiroRegras.PeriodoDasMovimentacoes(null, null);
+
+        Assert.Equal((null, null, null), (erro, inicio, fim));
+    }
+
+    [Theory]
+    [InlineData(2032, 5, "2032-05-01", "2032-06-01")]
+    [InlineData(2032, 12, "2032-12-01", "2033-01-01")]      // dezembro vira janeiro do ano seguinte
+    [InlineData(2032, 1, "2032-01-01", "2032-02-01")]
+    [InlineData(2000, 1, "2000-01-01", "2000-02-01")]       // limites do ano
+    [InlineData(2100, 12, "2100-12-01", "2101-01-01")]
+    public void Mes_valido_vira_o_intervalo_do_dia_1_ate_o_dia_1_do_mes_seguinte_em_utc(int ano, int mes, string de, string ate)
+    {
+        var (erro, inicio, fim) = FinanceiroRegras.PeriodoDasMovimentacoes(ano, mes);
+
+        Assert.Null(erro);
+        Assert.Equal(DateTime.SpecifyKind(DateTime.Parse(de), DateTimeKind.Utc), inicio);
+        Assert.Equal(DateTime.SpecifyKind(DateTime.Parse(ate), DateTimeKind.Utc), fim);
+    }
+
+    [Theory]
+    [InlineData(2032, null, "Informe ano e mês juntos.")]
+    [InlineData(null, 5, "Informe ano e mês juntos.")]
+    [InlineData(2032, 13, "Mês inválido.")]
+    [InlineData(2032, 0, "Mês inválido.")]
+    [InlineData(2032, -1, "Mês inválido.")]
+    [InlineData(1999, 5, "Ano inválido.")]
+    [InlineData(2101, 5, "Ano inválido.")]
+    public void Parametros_invalidos_devolvem_a_mensagem_clara(int? ano, int? mes, string mensagem)
+    {
+        var (erro, inicio, fim) = FinanceiroRegras.PeriodoDasMovimentacoes(ano, mes);
+
+        Assert.Equal((mensagem, null, null), (erro, inicio, fim));
+    }
 }
