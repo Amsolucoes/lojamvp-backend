@@ -31,6 +31,25 @@ public static class FinanceiroRegras
             ? null
             : $"O ícone da categoria é longo demais. Use um emoji ou até {MaxIconeDaCategoria} caracteres.";
 
+    // ── Transferência entre contas e movimentações da conta ──
+
+    // A data informada da transferência pode ser até amanhã em UTC (quem está em UTC-4 à noite já está "no dia seguinte" para o servidor)
+    public static string? ValidarDataDaTransferencia(DateTime data, DateTime agoraUtc) =>
+        data.Date > agoraUtc.Date.AddDays(1) ? "A data da transferência não pode ser no futuro." : null;
+
+    // Quando a transferência aconteceu: com data, o dia ao meio-dia UTC (não vira outro dia no fuso -4); sem data, agora
+    public static DateTime MomentoDaTransferencia(DateTime? data, DateTime agoraUtc) =>
+        data.HasValue ? LancamentosRegras.AoMeioDia(data.Value) : agoraUtc;
+
+    // Valor da movimentação com sinal: entrada soma, saída subtrai; no ajuste a diferença já vem calculada e com sinal
+    public static decimal ValorComSinalDaMovimentacao(string tipo, decimal valor) => tipo == "saida" ? -valor : valor;
+
+    public const int MovimentacoesPorPaginaPadrao = 30;
+    public const int MovimentacoesPorPaginaMaximo = 100;
+
+    public static (int Pagina, int PorPagina) PaginarMovimentacoes(int pagina, int porPagina) =>
+        (pagina < 1 ? 1 : pagina, porPagina < 1 ? MovimentacoesPorPaginaPadrao : Math.Min(porPagina, MovimentacoesPorPaginaMaximo));
+
     public static readonly (string Nome, string Tipo, string Icone)[] CategoriasPadrao =
     [
         ("Aluguel", "pagar", "🏠"),

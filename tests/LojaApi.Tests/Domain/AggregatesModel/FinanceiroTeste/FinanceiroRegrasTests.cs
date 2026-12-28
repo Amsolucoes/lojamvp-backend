@@ -95,4 +95,49 @@ public class FinanceiroRegrasTests
             Assert.Null(FinanceiroRegras.ValidarIconeDaCategoria(c.Icone));
         });
     }
+
+    // ── Data da transferência entre contas ──
+
+    private static readonly DateTime Agora = new(2032, 5, 20, 14, 0, 0, DateTimeKind.Utc);
+
+    [Theory]
+    [InlineData("2032-05-20", true)]       // hoje
+    [InlineData("2032-05-21", true)]       // amanhã (UTC): ainda é hoje para quem está em UTC-4 à noite
+    [InlineData("2032-05-10", true)]       // passado
+    [InlineData("2032-05-22", false)]      // depois de amanhã
+    [InlineData("2033-01-01", false)]
+    public void Data_da_transferencia_nao_pode_ser_no_futuro(string data, bool valida)
+    {
+        var erro = FinanceiroRegras.ValidarDataDaTransferencia(DateTime.Parse(data), Agora);
+
+        Assert.Equal(valida, erro is null);
+        if (!valida) Assert.Equal("A data da transferência não pode ser no futuro.", erro);
+    }
+
+    [Fact]
+    public void Transferencia_sem_data_usa_o_agora_e_com_data_usa_o_meio_dia_utc_do_dia()
+    {
+        Assert.Equal(Agora, FinanceiroRegras.MomentoDaTransferencia(null, Agora));
+        Assert.Equal(new DateTime(2032, 5, 10, 12, 0, 0, DateTimeKind.Utc), FinanceiroRegras.MomentoDaTransferencia(new DateTime(2032, 5, 10, 23, 30, 0), Agora));
+        Assert.Equal(new DateTime(2032, 5, 10, 12, 0, 0, DateTimeKind.Utc), FinanceiroRegras.MomentoDaTransferencia(DateTime.Parse("2032-05-10"), Agora));
+    }
+
+    // ── Movimentação da conta: valor com sinal ──
+
+    [Theory]
+    [InlineData("entrada", 30, 30)]
+    [InlineData("saida", 30, -30)]
+    [InlineData("ajuste", 12.5, 12.5)]       // ajuste: a diferença já vem calculada, com o sinal gravado
+    [InlineData("ajuste", -7, -7)]
+    public void Valor_da_movimentacao_tem_sinal_pelo_tipo(string tipo, double valor, double esperado) =>
+        Assert.Equal((decimal)esperado, FinanceiroRegras.ValorComSinalDaMovimentacao(tipo, (decimal)valor));
+
+    [Theory]
+    [InlineData(1, 30, 1, 30)]
+    [InlineData(2, 10, 2, 10)]
+    [InlineData(0, 0, 1, 30)]                // inválidos voltam ao padrão (página 1, 30 por página)
+    [InlineData(-5, -1, 1, 30)]
+    [InlineData(3, 500, 3, 100)]             // no máximo 100
+    public void Paginacao_das_movimentacoes_fica_dentro_do_limite(int pagina, int porPagina, int paginaEsperada, int tamanhoEsperado) =>
+        Assert.Equal((paginaEsperada, tamanhoEsperado), FinanceiroRegras.PaginarMovimentacoes(pagina, porPagina));
 }

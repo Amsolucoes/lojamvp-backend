@@ -13,6 +13,7 @@ public interface IFinanceiroRepository
     Task<Dictionary<Guid, decimal>> CalcularSaldosAsync(Guid lojaId, List<ContaBancaria> contas);
     void Adicionar(ContaBancaria conta);
     void Adicionar(AjusteContaBancaria ajuste);
+    Task<(int Total, List<AjusteContaBancaria> Itens)> ListarAjustesDaContaAsync(Guid lojaId, Guid contaId, int pagina, int porPagina);   // só leitura; mais recentes primeiro
 
     // ── Categorias ──
     Task<List<CategoriaFinanceiraDto>> ListarCategoriasAtivasAsync(Guid lojaId, string? tipo);     // por nome; o tipo inclui as "ambos"

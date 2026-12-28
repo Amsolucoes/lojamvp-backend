@@ -24,6 +24,11 @@ public class TransferirEntreContasCommandHandler(IFinanceiroRepository repositor
 
         if (req.Registrar)
         {
+            var agora = DateTime.UtcNow;
+            if (req.Data is { } dataInformada && FinanceiroRegras.ValidarDataDaTransferencia(dataInformada, agora) is { } erroData)
+                return Resultado.Invalido(erroData);
+            var quando = FinanceiroRegras.MomentoDaTransferencia(req.Data, agora);
+
             var grupoId = Guid.NewGuid();
             repositorio.Adicionar(new AjusteContaBancaria
             {
@@ -33,6 +38,7 @@ public class TransferirEntreContasCommandHandler(IFinanceiroRepository repositor
                 Valor = req.Valor,
                 Observacao = FinanceiroRegras.ObservacaoDaTransferencia("para", destino.Nome, req.Observacao),
                 TransferenciaGrupoId = grupoId,
+                CriadoEm = quando,
             });
             repositorio.Adicionar(new AjusteContaBancaria
             {
@@ -42,6 +48,7 @@ public class TransferirEntreContasCommandHandler(IFinanceiroRepository repositor
                 Valor = req.Valor,
                 Observacao = FinanceiroRegras.ObservacaoDaTransferencia("de", origem.Nome, req.Observacao),
                 TransferenciaGrupoId = grupoId,
+                CriadoEm = quando,
             });
         }
         else
