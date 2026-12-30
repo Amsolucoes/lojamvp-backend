@@ -231,6 +231,9 @@ public class LancamentoCartao
     [MaxLength(300)]
     public string? Observacao { get; set; }
 
+    // Tags da compra (minúsculas, sem '#', sem repetir; até 10 de até 30 caracteres)
+    public string[] Tags { get; set; } = [];
+
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 }
 
@@ -258,6 +261,10 @@ public class CartaoLancamentoFixo
 
     public bool Ativo { get; set; } = true;
     public DateTime? GeradoAte { get; set; }
+
+    // Tags do fixo: as compras geradas herdam
+    public string[] Tags { get; set; } = [];
+
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 }
 

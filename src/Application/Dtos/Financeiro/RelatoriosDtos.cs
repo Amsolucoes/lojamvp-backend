@@ -11,12 +11,12 @@ public record CartaoDoRelatorioDto(Guid Id, string Nome, string? Bandeira, decim
 
 public record CompraLeveDto(Guid CartaoId, DateTime DataCompra, decimal Valor, string Modo);
 
-public record CompraCategorizadaDto(Guid Id, Guid CartaoId, string Descricao, decimal Valor, DateTime DataCompra, string Modo, string? CategoriaNome, string? CategoriaIcone);
+public record CompraCategorizadaDto(Guid Id, Guid CartaoId, string Descricao, decimal Valor, DateTime DataCompra, string Modo, string? CategoriaNome, string? CategoriaIcone, string[] Tags);
 
 public record FaturaDoRelatorioDto(Guid Id, Guid CartaoCreditoId, DateTime MesReferencia, string Status, decimal Total);
 
 public record FinanciamentoPendenteDto(Guid CartaoId, decimal Total);
 
-public record LancamentoDetalheDto(Guid Id, string Modo, string Descricao, decimal Valor, DateTime Vencimento, string Status, string? ContaNome);
+public record LancamentoDetalheDto(Guid Id, string Modo, string Descricao, decimal Valor, DateTime Vencimento, string Status, string? ContaNome, string[] Tags);
 
 public record LancamentoPendenteDto(Guid Id, string Descricao, string Tipo, decimal Valor, DateTime Vencimento);

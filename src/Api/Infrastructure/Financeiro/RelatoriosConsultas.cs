@@ -49,7 +49,7 @@ public class RelatoriosConsultas(AppDbContext db) : IRelatoriosConsultas
 
     public Task<List<CompraCategorizadaDto>> ListarComprasCategorizadasAsync(List<Guid> cartaoIds, DateTime desde, DateTime ate) => ConsultarAsync<CompraCategorizadaDto>("""
         SELECT l.id AS Id, l.cartao_credito_id AS CartaoId, l.descricao AS Descricao, l.valor AS Valor, l.data_compra AS DataCompra, l.modo AS Modo,
-               c.nome AS CategoriaNome, c.icone AS CategoriaIcone
+               c.nome AS CategoriaNome, c.icone AS CategoriaIcone, l.tags AS Tags
         FROM lancamentos_cartao l
         LEFT JOIN categorias_financeiras c ON c.id = l.categoria_id
         WHERE l.cartao_credito_id = ANY(@CartaoIds) AND l.data_compra >= @Desde AND l.data_compra < @Ate
@@ -70,7 +70,7 @@ public class RelatoriosConsultas(AppDbContext db) : IRelatoriosConsultas
 
     // categoria nula = lançamentos sem categoria; senão, os da categoria com esse nome. Parcelas de financiamento de cartão ficam de fora (entram pelo cartão).
     public Task<List<LancamentoDetalheDto>> ListarAPagarDaCategoriaAsync(Guid lojaId, DateTime inicio, DateTime fim, string? categoria) => ConsultarAsync<LancamentoDetalheDto>($"""
-        SELECT l.id AS Id, l.modo AS Modo, l.descricao AS Descricao, l.valor AS Valor, l.vencimento AS Vencimento, l.status AS Status, cb.nome AS ContaNome
+        SELECT l.id AS Id, l.modo AS Modo, l.descricao AS Descricao, l.valor AS Valor, l.vencimento AS Vencimento, l.status AS Status, cb.nome AS ContaNome, l.tags AS Tags
         FROM lancamentos_financeiros l
         LEFT JOIN contas_bancarias cb ON cb.id = l.conta_bancaria_id
         LEFT JOIN categorias_financeiras c ON c.id = l.categoria_id

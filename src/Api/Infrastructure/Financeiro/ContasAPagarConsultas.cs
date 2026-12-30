@@ -12,15 +12,6 @@ namespace LojaApi.Infrastructure.Financeiro;
 // As colunas ganham o nome da propriedade do DTO (o Dapper casa sem diferenciar maiúscula, mas sem o "_").
 public class ContasAPagarConsultas(AppDbContext db) : IContasAPagarConsultas
 {
-    // O Postgres entrega text[] ao Dapper como System.Array, que não casa com o "string[] Tags" do DTO: este tratador faz a ponte
-    static ContasAPagarConsultas() => SqlMapper.AddTypeHandler(new ListaDeTextoHandler());
-
-    private sealed class ListaDeTextoHandler : SqlMapper.TypeHandler<string[]>
-    {
-        public override string[] Parse(object value) => value is string[] lista ? lista : [];
-        public override void SetValue(IDbDataParameter parameter, string[]? value) => parameter.Value = value ?? [];
-    }
-
     public Task<List<LancamentoAPagarDto>> ListarAPagarAsync(Guid lojaId, DateTime inicio, DateTime fim) => ConsultarAsync<LancamentoAPagarDto>("""
         SELECT l.id AS Id, l.descricao AS Descricao, l.observacao AS Observacao, c.nome AS CategoriaNome, l.categoria_id AS CategoriaId,
                l.conta_bancaria_id AS ContaBancariaId, l.modo AS Modo, l.avisar AS Avisar, l.valor AS Valor, l.vencimento AS Vencimento,

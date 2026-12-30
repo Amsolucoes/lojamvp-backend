@@ -44,8 +44,11 @@ public class LancamentosRepository(AppDbContext db) : ILancamentosRepository
     public Task<List<string>> ListarTagsMaisUsadasAsync(Guid lojaId, int maximo) =>
         db.Database.SqlQuery<string>($"""
             SELECT t AS "Value"
-            FROM lancamentos_financeiros l, unnest(l.tags) AS t
-            WHERE l.loja_id = {lojaId}
+            FROM (
+                SELECT unnest(tags) AS t FROM lancamentos_financeiros WHERE loja_id = {lojaId}
+                UNION ALL
+                SELECT unnest(tags) AS t FROM lancamentos_cartao WHERE loja_id = {lojaId}
+            ) AS usadas
             GROUP BY t
             ORDER BY count(*) DESC, t
             LIMIT {maximo}

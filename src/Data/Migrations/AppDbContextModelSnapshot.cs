@@ -1177,6 +1177,11 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("observacao");
 
+                    b.PrimitiveCollection<string[]>("Tags")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags");
+
                     b.Property<decimal>("Valor")
                         .HasColumnType("decimal(12,2)")
                         .HasColumnName("valor");
@@ -2529,6 +2534,11 @@ namespace LojaApi.src.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("observacao");
+
+                    b.PrimitiveCollection<string[]>("Tags")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags");
 
                     b.Property<int?>("TotalParcelas")
                         .HasColumnType("integer")

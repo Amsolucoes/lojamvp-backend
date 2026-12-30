@@ -6,6 +6,7 @@ public static class FinanceiroModule
 {
     public static IServiceCollection AddFinanceiroModule(this IServiceCollection services)
     {
+        DapperListaDeTexto.Registrar();   // colunas text[] (tags) nas consultas com Dapper
         services.AddScoped<IFinanceiroRepository, FinanceiroRepository>();
         services.AddScoped<ILancamentosRepository, LancamentosRepository>();
         services.AddScoped<IGeradorDeLancamentosFixos, GeradorDeLancamentosFixosAdapter>();
