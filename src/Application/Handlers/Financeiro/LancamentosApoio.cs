@@ -36,7 +36,7 @@ internal static class LancamentosApoio
     }
 
     // Aplica a edição a uma ocorrência (parcela ou mês de fixo), mantendo o mês dela e trocando só o dia do vencimento
-    public static void AplicarEdicaoNaOcorrencia(LancamentoFinanceiro p, EditarLancamentoRequest req, int novoDia)
+    public static void AplicarEdicaoNaOcorrencia(LancamentoFinanceiro p, EditarLancamentoRequest req, int novoDia, List<string>? tags)
     {
         p.Descricao = req.Descricao.Trim();
         p.CategoriaId = req.CategoriaId;
@@ -44,9 +44,10 @@ internal static class LancamentosApoio
         p.Valor = req.Valor;
         p.Observacao = req.Observacao;
         p.Vencimento = LancamentosRegras.ReajustarDia(p.Vencimento, novoDia);
+        if (tags is not null) p.Tags = [.. tags];
     }
 
-    public static void AplicarEdicaoNoFixo(LancamentoFixo fixo, EditarLancamentoRequest req, int novoDia)
+    public static void AplicarEdicaoNoFixo(LancamentoFixo fixo, EditarLancamentoRequest req, int novoDia, List<string>? tags)
     {
         fixo.Descricao = req.Descricao.Trim();
         fixo.CategoriaId = req.CategoriaId;
@@ -54,5 +55,6 @@ internal static class LancamentosApoio
         fixo.Valor = req.Valor;
         fixo.Observacao = req.Observacao;
         fixo.DiaVencimento = novoDia;
+        if (tags is not null) fixo.Tags = [.. tags];
     }
 }

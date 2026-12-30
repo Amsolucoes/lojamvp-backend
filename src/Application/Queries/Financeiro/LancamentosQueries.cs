@@ -6,3 +6,4 @@ namespace LojaApi.Application.Financeiro;
 public record ReceberUnificadoQuery(Guid? LojaId, DateTime? De, DateTime? Ate);
 public record ListarParcelasQuery(Guid? LojaId, Guid Id);
 public record ListarDescricoesRecentesQuery(Guid? LojaId, string Tipo);
+public record ListarTagsJaUsadasQuery(Guid? LojaId);

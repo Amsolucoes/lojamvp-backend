@@ -46,6 +46,7 @@ public class FinanceiroService(AppDbContext db, ILogger<FinanceiroService> logge
                 Vencimento = vencimento,
                 Status = "pendente",
                 LancamentoFixoId = fixo.Id,
+                Tags = [.. fixo.Tags],
             });
             criados++;
         }

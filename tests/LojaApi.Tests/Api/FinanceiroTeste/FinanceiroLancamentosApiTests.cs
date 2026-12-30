@@ -138,7 +138,7 @@ public class FinanceiroLancamentosApiTests(ApiFixture api)
 
         Assert.Equal([cedo, tarde], marco.Select(x => x.GetProperty("id").GetGuid()));
         Assert.Equal(["Cedo", "Tarde", "Outro mês"], todos.Select(x => x.GetProperty("descricao").GetString()));
-        Assert.Equal(["id", "contaBancariaId", "descricao", "categoriaNome", "modo", "valor", "vencimento", "status", "pagoEm", "formaPagamento", "numeroParcela", "totalParcelas", "origem"],
+        Assert.Equal(["id", "contaBancariaId", "descricao", "categoriaNome", "modo", "valor", "vencimento", "status", "pagoEm", "formaPagamento", "numeroParcela", "totalParcelas", "origem", "tags"],
             marco[0].EnumerateObject().Select(x => x.Name));
         Assert.Equal((conta, "avulsa", 10m, "pago", "lancamento"), (marco[0].GetProperty("contaBancariaId").GetGuid(), marco[0].GetProperty("modo").GetString()!,
             marco[0].GetProperty("valor").GetDecimal(), marco[0].GetProperty("status").GetString()!, marco[0].GetProperty("origem").GetString()!));
@@ -179,7 +179,7 @@ public class FinanceiroLancamentosApiTests(ApiFixture api)
         Assert.Equal(["plano", "avulso"], lista.Select(x => x.GetProperty("origem").GetString()));
         Assert.Equal("Mensalidade - Maria", lista[0].GetProperty("descricao").GetString());
         Assert.Equal(99m, lista[0].GetProperty("valor").GetDecimal());
-        Assert.Equal(["id", "descricao", "observacao", "categoriaNome", "modo", "categoriaId", "contaBancariaId", "numeroParcela", "totalParcelas", "valor", "vencimento", "status", "pagoEm", "origem"],
+        Assert.Equal(["id", "descricao", "observacao", "categoriaNome", "modo", "categoriaId", "contaBancariaId", "numeroParcela", "totalParcelas", "valor", "vencimento", "status", "pagoEm", "origem", "tags"],
             lista[1].EnumerateObject().Select(x => x.Name));
         Assert.Equal(avulso, lista[1].GetProperty("id").GetGuid());
         Assert.Equal(3, (await loja.Painel.Get($"{Rota}/receber-unificado")).Json.GetArrayLength());

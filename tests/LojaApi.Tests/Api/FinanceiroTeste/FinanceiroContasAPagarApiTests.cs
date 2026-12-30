@@ -63,7 +63,7 @@ public class FinanceiroContasAPagarApiTests(ApiFixture api)
         var linhas = Linhas(r);
         Assert.Equal(["Água", "Luz"], linhas.Select(x => Texto(x, "descricao")));
         Assert.Equal(["id", "descricao", "observacao", "categoriaNome", "categoriaId", "contaBancariaId", "modo", "avisar", "valor", "vencimento", "status", "pagoEm", "formaPagamento",
-            "numeroParcela", "totalParcelas", "origem", "cartaoId", "cartaoNome"], linhas[0].EnumerateObject().Select(x => x.Name));
+            "numeroParcela", "totalParcelas", "tags", "origem", "cartaoId", "cartaoNome"], linhas[0].EnumerateObject().Select(x => x.Name));
         Assert.Equal((agua, "obs", "pix", "pago", "avulso"), (linhas[0].GetProperty("id").GetGuid(), Texto(linhas[0], "observacao"), Texto(linhas[0], "formaPagamento"), Texto(linhas[0], "status"), Texto(linhas[0], "origem")));
         Assert.Equal((luz, "Casa", categoria, conta, "avulsa", true, 80m), (linhas[1].GetProperty("id").GetGuid(), Texto(linhas[1], "categoriaNome"), linhas[1].GetProperty("categoriaId").GetGuid(),
             linhas[1].GetProperty("contaBancariaId").GetGuid(), Texto(linhas[1], "modo"), linhas[1].GetProperty("avisar").GetBoolean(), linhas[1].GetProperty("valor").GetDecimal()));
@@ -111,7 +111,7 @@ public class FinanceiroContasAPagarApiTests(ApiFixture api)
         Assert.Equal(2, linhas.Count);
         Assert.Equal("Aluguel", Texto(linhas[0], "descricao"));
         var fatura = linhas[1];
-        Assert.Equal(["id", "descricao", "categoriaNome", "valor", "vencimento", "status", "pagoEm", "numeroParcela", "totalParcelas", "origem", "cartaoId", "cartaoNome"], fatura.EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["id", "descricao", "categoriaNome", "valor", "vencimento", "status", "pagoEm", "numeroParcela", "totalParcelas", "tags", "origem", "cartaoId", "cartaoNome"], fatura.EnumerateObject().Select(x => x.Name));
         Assert.Equal((cartao, 120m, Utc(2032, 1, 15), "pendente", "cartao_fatura", cartao, "Cartão Pagar"), (fatura.GetProperty("id").GetGuid(), fatura.GetProperty("valor").GetDecimal(),
             fatura.GetProperty("vencimento").GetDateTime().ToUniversalTime(), Texto(fatura, "status"), Texto(fatura, "origem"), fatura.GetProperty("cartaoId").GetGuid(), Texto(fatura, "cartaoNome")));
         Assert.StartsWith("Fatura Cartão Pagar (já antecipado ", Texto(fatura, "descricao"));

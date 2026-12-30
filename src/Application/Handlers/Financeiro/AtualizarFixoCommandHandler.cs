@@ -15,11 +15,15 @@ public class AtualizarFixoCommandHandler(ILancamentosRepository repositorio, IGe
         var fixo = await repositorio.ObterFixoAsync(id, lojaId);
         if (fixo is null) return Resultado.NaoEncontrado();
 
+        var (erroTags, tags) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+
         fixo.ContaBancariaId = req.ContaBancariaId;
         fixo.Descricao = req.Descricao.Trim();
         fixo.CategoriaId = req.CategoriaId;
         fixo.Valor = req.Valor;
         fixo.DiaVencimento = LancamentosRegras.DiaDoFixo(req.DiaVencimento);
+        if (req.Tags is not null) fixo.Tags = [.. tags];   // ausente: não mexe; [] limpa
 
         await fixos.LimparFuturosAsync(id);
         await repositorio.SalvarAsync();
