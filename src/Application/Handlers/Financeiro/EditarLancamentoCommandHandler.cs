@@ -71,6 +71,8 @@ public class EditarLancamentoCommandHandler(ILancamentosRepository repositorio, 
             lanc.Valor = req.Valor;
             lanc.Observacao = req.Observacao;
             lanc.Vencimento = novoVencimento;
+            // Conta já paga: a data editada é a do pagamento (é o que Movimentos e extrato mostram). Se continua no mesmo dia, mantém a hora. Pendente não ganha PagoEm.
+            if (lanc.Status == "pago" && lanc.PagoEm?.Date != novoVencimento.Date) lanc.PagoEm = novoVencimento;
         }
 
         await repositorio.SalvarAsync();
