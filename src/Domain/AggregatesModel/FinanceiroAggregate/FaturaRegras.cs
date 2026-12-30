@@ -15,6 +15,17 @@ public static class FaturaRegras
     private static readonly Regex SufixoDeAbsorcao = new(@"\s*\(absorvida [^)]*\)$");
     private static readonly Regex SufixoDeRefinanciamento = new(@"\s*\(absorvida no refinanciamento de \d{2}/\d{2}/\d{4}\)$");
 
+    // Maior valor que cabe na coluna do lançamento (decimal 10,2)
+    public const decimal JurosMaximo = 99_999_999.99m;
+
+    // Juros/multa pago junto com a fatura: não pode ser negativo nem passar do limite e só vale no modo "total" (nos outros é recusado, para o valor não sumir em silêncio)
+    public static string? ValidarJurosDoPagamento(string modo, decimal juros)
+    {
+        if (juros < 0) return "O juros não pode ser negativo.";
+        if (juros > JurosMaximo) return "O juros informado é alto demais.";
+        return juros > 0 && modo != "total" ? "O juros só pode ser informado ao pagar o total da fatura." : null;
+    }
+
     public static string AbreviacaoDoMes(int mes) => Meses[mes - 1];
 
     // "Descrição (absorvida no <motivo> de dd/MM/yyyy)": troca um sufixo de absorção anterior e respeita o limite da coluna (150)

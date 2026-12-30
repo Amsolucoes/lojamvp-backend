@@ -9,6 +9,7 @@ namespace LojaApi.Application.Financeiro;
 // "parcial": paga parte e lança o saldo rotativo com juros na próxima fatura;
 // "parcelado": financia a fatura (com entrada opcional) em parcelas a pagar, na conta do cartão;
 // "desfazer": volta a fatura para pendente e reabre/apaga o que o pagamento gerou.
+// Juros (só no "total"): lançamento de saída à parte, na categoria "Juros", já pago, na conta e data do pagamento; o "desfazer" o apaga.
 public class PagarFaturaCommandHandler(IFaturasRepository faturas, ICartoesRepository cartoes, ILancamentosRepository lancamentos, IFinanceiroRepository financeiro) : ICommandHandler<PagarFaturaCommand>
 {
     public async Task<Resultado<object>> HandleAsync(PagarFaturaCommand command)
@@ -17,6 +18,9 @@ public class PagarFaturaCommandHandler(IFaturasRepository faturas, ICartoesRepos
         if (lojaIdOuNulo is not { } lojaId) return Resultado.NaoEncontrado();
         var cartao = await cartoes.ObterCartaoAsync(cartaoId, lojaId);
         if (cartao is null) return Resultado.NaoEncontrado();
+
+        var erroJuros = FaturaRegras.ValidarJurosDoPagamento(req.Modo, req.Juros);
+        if (erroJuros is not null) return Resultado.Invalido(erroJuros);
 
         var vencimento = CartaoRegras.VencimentoDaFatura(cartao.DiaVencimento, ano, mes);
         var mesReferencia = new DateTime(ano, mes, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -63,6 +67,7 @@ public class PagarFaturaCommandHandler(IFaturasRepository faturas, ICartoesRepos
 
             case "total":
                 await PagarTotalAsync(fatura, cartaoId, mesReferencia, totalDevido, dataPagamento, req);
+                await LancarJurosAsync(fatura, cartao, lojaId, dataPagamento, req);
                 break;
 
             case "parcial":
@@ -91,6 +96,9 @@ public class PagarFaturaCommandHandler(IFaturasRepository faturas, ICartoesRepos
     {
         fatura.ContaBancariaId = null;
         fatura.NaoAfetaSaldo = false;
+
+        // O juros lançado ao pagar o total some junto com o pagamento
+        lancamentos.Remover(await faturas.ListarJurosDaFaturaAsync(fatura.Id));
 
         // Se era um financiamento, remove todas as parcelas geradas (só as ainda não pagas, por segurança)
         if (fatura.Status == "financiada")
@@ -129,6 +137,33 @@ public class PagarFaturaCommandHandler(IFaturasRepository faturas, ICartoesRepos
             p.PagoEm = dataPagamento;
             if (req.NaoAfetaSaldo) p.NaoAfetaSaldo = true;
         }
+    }
+
+    // Juros/multa do pagamento total: uma saída à parte, já paga, na categoria "Juros", na conta e na data do pagamento (nas mesmas condições de saldo da fatura).
+    // Pagar o total de novo troca o juros anterior em vez de somar outro.
+    private async Task LancarJurosAsync(FaturaCartao fatura, CartaoCredito cartao, Guid lojaId, DateTime dataPagamento, PagarFaturaRequest req)
+    {
+        lancamentos.Remover(await faturas.ListarJurosDaFaturaAsync(fatura.Id));
+
+        var item = PagamentoEmLoteRegras.ItensAdicionais(0, req.Juros, 0, 0).FirstOrDefault(i => i.Rotulo == "Juros");
+        if (item is null) return;
+
+        var categoria = await CategoriasApoio.ObterOuCriarAsync(financeiro, lojaId, item.Categoria, "pagar", "💸");
+        lancamentos.Adicionar(new LancamentoFinanceiro
+        {
+            LojaId = lojaId,
+            ContaBancariaId = fatura.ContaBancariaId ?? cartao.ContaBancariaId,
+            Tipo = "pagar",
+            Modo = PagamentoEmLoteRegras.ModoAvulsa,
+            Descricao = PagamentoEmLoteRegras.DescricaoDoItem(item.Rotulo, [$"Fatura {cartao.Nome}"]),
+            CategoriaId = categoria.Id,
+            Valor = item.Valor,
+            Vencimento = LancamentosRegras.AoMeioDia(dataPagamento),
+            Status = "pago",
+            PagoEm = dataPagamento,
+            NaoAfetaSaldo = req.NaoAfetaSaldo,
+            FaturaCartaoId = fatura.Id,
+        });
     }
 
     private async Task<string?> PagarParcialAsync(FaturaCartao fatura, CartaoCredito cartao, Guid lojaId, DateTime mesReferencia, decimal totalDevido, DateTime dataPagamento, PagarFaturaRequest req)

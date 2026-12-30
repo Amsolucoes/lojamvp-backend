@@ -15,6 +15,7 @@ public interface IFaturasRepository
     Task<FaturaCartao?> ObterFaturaPorReferenciaAsync(Guid cartaoId, DateTime mesReferencia);           // pela data exata (1º dia do mês)
     Task<List<FaturaCartao>> ListarFaturasPorIdsAsync(List<Guid> ids);
     void Adicionar(FaturaCartao fatura);
+    Task<List<LancamentoFinanceiro>> ListarJurosDaFaturaAsync(Guid faturaId);     // saídas de juros criadas ao pagar o total da fatura (ligadas a ela, fora de financiamento)
     Task<Dictionary<(int Ano, int Mes), string>> ListarStatusDasFaturasAsync(Guid cartaoId);              // status por mês de referência, só das faturas registradas
 
     // ── Pagamentos antecipados ──
