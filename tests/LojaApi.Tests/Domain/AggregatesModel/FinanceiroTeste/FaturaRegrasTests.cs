@@ -123,4 +123,18 @@ public class FaturaRegrasTests
         Assert.Equal(new DateTime(2032, 1, 15, 12, 0, 0, DateTimeKind.Utc), FaturaRegras.VencimentoCorrigidoDaParcela(15, mesBase, null));
         Assert.Equal(new DateTime(2032, 2, 29, 12, 0, 0, DateTimeKind.Utc), FaturaRegras.VencimentoCorrigidoDaParcela(31, mesBase, 2));
     }
+
+    [Theory]
+    [InlineData("total", 0, null)]
+    [InlineData("total", 12.5, null)]
+    [InlineData("total", 99999999.99, null)]
+    [InlineData("parcial", 0, null)]
+    [InlineData("total", -0.01, "O juros não pode ser negativo.")]
+    [InlineData("parcial", -1, "O juros não pode ser negativo.")]
+    [InlineData("total", 100000000, "O juros informado é alto demais.")]
+    [InlineData("parcial", 1, "O juros só pode ser informado ao pagar o total da fatura.")]
+    [InlineData("parcelado", 0.01, "O juros só pode ser informado ao pagar o total da fatura.")]
+    [InlineData("desfazer", 5, "O juros só pode ser informado ao pagar o total da fatura.")]
+    public void Juros_do_pagamento_so_vale_no_total_e_dentro_do_limite(string modo, double juros, string? esperado) =>
+        Assert.Equal(esperado, FaturaRegras.ValidarJurosDoPagamento(modo, (decimal)juros));
 }
