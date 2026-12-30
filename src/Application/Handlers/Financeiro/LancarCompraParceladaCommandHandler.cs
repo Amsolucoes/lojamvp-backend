@@ -17,6 +17,9 @@ public class LancarCompraParceladaCommandHandler(ICartoesRepository repositorio)
         if (!CartaoRegras.TotalDeParcelasDaCompraValido(req.TotalParcelas))
             return Resultado.Invalido("Escolha entre 2 e 24 parcelas.");
 
+        var (erroTags, tags) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+
         var grupoId = Guid.NewGuid();
         var dataBase = LancamentosRegras.AoMeioDia(req.DataCompra);
 
@@ -35,6 +38,7 @@ public class LancarCompraParceladaCommandHandler(ICartoesRepository repositorio)
                 TotalParcelas = req.TotalParcelas,
                 CategoriaId = req.CategoriaId,
                 Observacao = req.Observacao,
+                Tags = [.. tags],
             });
         }
 

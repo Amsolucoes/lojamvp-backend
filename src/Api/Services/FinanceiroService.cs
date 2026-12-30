@@ -123,6 +123,7 @@ public class FinanceiroService(AppDbContext db, ILogger<FinanceiroService> logge
                 CategoriaId = fixo.CategoriaId,
                 Observacao = fixo.Observacao,
                 CartaoFixoId = fixo.Id,
+                Tags = [.. fixo.Tags],
             });
             criados++;
         }

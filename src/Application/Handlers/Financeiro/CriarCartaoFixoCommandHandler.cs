@@ -14,6 +14,9 @@ public class CriarCartaoFixoCommandHandler(ICartoesRepository repositorio, IGera
         var cartao = await repositorio.ObterCartaoAsync(cartaoId, lojaId);
         if (cartao is null) return Resultado.NaoEncontrado();
 
+        var (erroTags, tags) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+
         var fixo = new CartaoLancamentoFixo
         {
             LojaId = lojaId,
@@ -23,6 +26,7 @@ public class CriarCartaoFixoCommandHandler(ICartoesRepository repositorio, IGera
             CategoriaId = req.CategoriaId,
             Observacao = req.Observacao,
             DiaCompra = CartaoRegras.DiaDaCompraFixa(req.DiaCompra),
+            Tags = [.. tags],
         };
         repositorio.Adicionar(fixo);
         await repositorio.SalvarAsync();

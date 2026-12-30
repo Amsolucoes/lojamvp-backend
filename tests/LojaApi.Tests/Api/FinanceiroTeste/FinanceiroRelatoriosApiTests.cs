@@ -275,7 +275,7 @@ public class FinanceiroRelatoriosApiTests(ApiFixture api)
         Assert.Equal(["categoria", "ano", "mes", "valorBalanco", "totalItens", "itens"], avulsos.Json.EnumerateObject().Select(x => x.Name));
         Assert.Equal(("Casa", 2024, 3, 570m, 570m), (Texto(avulsos.Json, "categoria"), avulsos.Json.GetProperty("ano").GetInt32(), avulsos.Json.GetProperty("mes").GetInt32(), Num(avulsos.Json, "valorBalanco"), Num(avulsos.Json, "totalItens")));
         var itens = avulsos.Json.GetProperty("itens").EnumerateArray().ToList();
-        Assert.Equal(["origem", "descricao", "valor", "data", "status", "cartaoNome", "contaNome", "id", "modo"], itens[0].EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["origem", "descricao", "valor", "data", "status", "cartaoNome", "contaNome", "id", "modo", "tags"], itens[0].EnumerateObject().Select(x => x.Name));
         Assert.Equal([("avulso", "Aluguel", 500m, "pago"), ("avulso", "Luz", 70m, "pendente")], itens.Select(x => (Texto(x, "origem"), Texto(x, "descricao"), Num(x, "valor"), Texto(x, "status"))));
         Assert.Equal((aluguel, "Conta Teste", "avulsa"), (itens[0].GetProperty("id").GetGuid(), Texto(itens[0], "contaNome"), Texto(itens[0], "modo")));
 

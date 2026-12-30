@@ -14,6 +14,9 @@ public class LancarCompraCommandHandler(ICartoesRepository repositorio) : IComma
         var cartao = await repositorio.ObterCartaoAsync(cartaoId, lojaId);
         if (cartao is null) return Resultado.NaoEncontrado();
 
+        var (erroTags, tags) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+
         repositorio.Adicionar(new LancamentoCartao
         {
             LojaId = lojaId,
@@ -24,6 +27,7 @@ public class LancarCompraCommandHandler(ICartoesRepository repositorio) : IComma
             Modo = "avulsa",
             CategoriaId = req.CategoriaId,
             Observacao = req.Observacao,
+            Tags = [.. tags],
         });
         await repositorio.SalvarAsync();
         return Resultado.Ok(new { mensagem = "Lançamento adicionado." });

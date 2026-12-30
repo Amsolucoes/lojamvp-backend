@@ -14,6 +14,12 @@ public class EditarLancamentoCartaoCommandHandler(ICartoesRepository repositorio
         var item = await repositorio.ObterCompraAsync(id, lojaId);
         if (item is null) return Resultado.NaoEncontrado();
 
+        // Tags: ausente = não mexe; [] = limpa; valor = grava normalizado. A compra editada sempre recebe; no modo "todas" também o fixo/grupo.
+        var (erroTags, tagsNormalizadas) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+        var tags = req.Tags is null ? null : tagsNormalizadas;
+        if (tags is not null) item.Tags = [.. tags];
+
         var novaData = LancamentosRegras.AoMeioDia(req.DataCompra);
 
         if (modo == "todas" && item.Modo == "fixa" && item.CartaoFixoId.HasValue)
@@ -26,6 +32,7 @@ public class EditarLancamentoCartaoCommandHandler(ICartoesRepository repositorio
             fixo.CategoriaId = req.CategoriaId;
             fixo.Observacao = req.Observacao;
             fixo.DiaCompra = novaData.Day;
+            if (tags is not null) fixo.Tags = [.. tags];
 
             await compras.LimparFuturosAsync(fixo.Id);
             await repositorio.SalvarAsync();
@@ -47,6 +54,7 @@ public class EditarLancamentoCartaoCommandHandler(ICartoesRepository repositorio
                 p.Descricao = p.TotalParcelas.HasValue ? $"{baseDescricao} ({p.NumeroParcela}/{p.TotalParcelas})" : baseDescricao;
                 p.Valor = req.Valor;
                 p.CategoriaId = req.CategoriaId;
+                if (tags is not null) p.Tags = [.. tags];
             }
         }
         else

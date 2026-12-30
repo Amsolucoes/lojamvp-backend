@@ -9,7 +9,7 @@ namespace LojaApi.Application.Financeiro;
 public class BalancoDetalheQueryHandler(IRelatoriosConsultas consultas, IContasAPagarConsultas contasAPagar, DespesasPorCategoria despesas, CorrecaoDeFinanciamentos correcao)
     : IQueryHandler<BalancoDetalheQuery>
 {
-    private sealed record Item(string Origem, string Descricao, decimal Valor, DateTime Data, string Status, string? CartaoNome, string? ContaNome = null, Guid? Id = null, string? Modo = null);
+    private sealed record Item(string Origem, string Descricao, decimal Valor, DateTime Data, string Status, string? CartaoNome, string? ContaNome = null, Guid? Id = null, string? Modo = null, string[]? Tags = null);
 
     public async Task<Resultado<object>> HandleAsync(BalancoDetalheQuery query)
     {
@@ -26,7 +26,7 @@ public class BalancoDetalheQueryHandler(IRelatoriosConsultas consultas, IContasA
 
         // Despesas avulsas/parceladas/fixas da categoria
         var avulsos = await consultas.ListarAPagarDaCategoriaAsync(lojaId, inicio, fim, semCategoria ? null : categoria);
-        itens.AddRange(avulsos.Select(l => new Item("avulso", l.Descricao, l.Valor, l.Vencimento, l.Status, null, l.ContaNome, l.Id, l.Modo)));
+        itens.AddRange(avulsos.Select(l => new Item("avulso", l.Descricao, l.Valor, l.Vencimento, l.Status, null, l.ContaNome, l.Id, l.Modo, l.Tags)));
 
         var cartoes = await consultas.ListarCartoesAtivosAsync(lojaId);
         if (cartoes.Count > 0)
@@ -65,7 +65,7 @@ public class BalancoDetalheQueryHandler(IRelatoriosConsultas consultas, IContasA
                 foreach (var c in compras)
                 {
                     var cartao = cartoes.First(x => x.Id == c.CartaoId);
-                    itens.Add(new Item("cartao_item", c.Descricao, c.Valor, c.DataCompra, "cartao", cartao.Nome, null, c.Id, c.Modo));
+                    itens.Add(new Item("cartao_item", c.Descricao, c.Valor, c.DataCompra, "cartao", cartao.Nome, null, c.Id, c.Modo, c.Tags));
                 }
             }
         }
@@ -92,6 +92,7 @@ public class BalancoDetalheQueryHandler(IRelatoriosConsultas consultas, IContasA
                 contaNome = i.ContaNome,
                 id = i.Id,
                 modo = i.Modo,
+                tags = i.Tags ?? [],
             }).ToList(),
         });
     }
