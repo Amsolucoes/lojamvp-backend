@@ -4,5 +4,5 @@ namespace LojaApi.Application.Financeiro;
 // LojaId nulo = usuário sem vínculo com loja.
 
 public record ListarLancamentosQuery(Guid? LojaId, string Tipo, int? Ano, int? Mes);
-public record PagarUnificadoQuery(Guid? LojaId, int? Ano, int? Mes, string Modo, DateTime? De, DateTime? Ate);
+public record PagarUnificadoQuery(Guid? LojaId, int? Ano, int? Mes, string Modo, DateTime? De, DateTime? Ate, bool IncluirFaturasPagas = false);
 public record FaturasDoMesQuery(Guid? LojaId, int Ano, int Mes);
