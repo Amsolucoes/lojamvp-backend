@@ -14,8 +14,6 @@ public class FinanceiroEditarDataPagoApiTests(ApiFixture api)
     private static async Task<decimal> SaldoAsync(LojaTeste loja, Guid conta) =>
         (await loja.Painel.Get($"{Rota}/contas")).Json.EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == conta).GetProperty("saldoAtual").GetDecimal();
 
-    private static IEnumerable<string?> Descricoes(Resposta r) => r.Json.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("descricao").GetString());
-
     [FatoIntegracao]
     public async Task Editar_a_data_de_um_pago_grava_o_PagoEm_e_o_vencimento_ao_meio_dia()
     {
