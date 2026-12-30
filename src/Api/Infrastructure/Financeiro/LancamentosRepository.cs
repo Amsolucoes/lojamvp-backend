@@ -15,7 +15,7 @@ public class LancamentosRepository(AppDbContext db) : ILancamentosRepository
         if (ate.HasValue) q = q.Where(l => l.Vencimento <= ate.Value.AddDays(1));
 
         return q.Select(l => new LancamentoAReceberDto(l.Id, l.Descricao, l.Observacao, l.Categoria != null ? l.Categoria.Nome : null, l.Modo, l.CategoriaId,
-            l.ContaBancariaId, l.NumeroParcela, l.TotalParcelas, l.Valor, l.Vencimento, l.Status, l.PagoEm, "avulso")).ToListAsync();
+            l.ContaBancariaId, l.NumeroParcela, l.TotalParcelas, l.Valor, l.Vencimento, l.Status, l.PagoEm, "avulso", l.Tags)).ToListAsync();
     }
 
     public Task<List<MensalidadeDePlanoDto>> ListarMensalidadesDePlanosAsync(Guid lojaId, DateTime? de, DateTime? ate)
@@ -26,7 +26,7 @@ public class LancamentosRepository(AppDbContext db) : ILancamentosRepository
 
         return q
             .Join(db.AssinaturasCliente, p => p.AssinaturaId, a => a.Id, (p, a) => new { p, a })
-            .Join(db.Clientes, x => x.a.ClienteId, c => c.Id, (x, c) => new MensalidadeDePlanoDto(x.p.Id, "Mensalidade - " + c.Nome, x.p.Valor, x.p.MesReferencia, x.p.Status, x.p.PagoEm, "plano"))
+            .Join(db.Clientes, x => x.a.ClienteId, c => c.Id, (x, c) => new MensalidadeDePlanoDto(x.p.Id, "Mensalidade - " + c.Nome, x.p.Valor, x.p.MesReferencia, x.p.Status, x.p.PagoEm, "plano", new string[0]))
             .ToListAsync();
     }
 
@@ -37,9 +37,19 @@ public class LancamentosRepository(AppDbContext db) : ILancamentosRepository
 
         return q.OrderBy(l => l.Vencimento)
             .Select(l => new LancamentoListadoDto(l.Id, l.ContaBancariaId, l.Descricao, l.Categoria != null ? l.Categoria.Nome : null, l.Modo, l.Valor, l.Vencimento, l.Status,
-                l.PagoEm, l.FormaPagamento, l.NumeroParcela, l.TotalParcelas, "lancamento"))
+                l.PagoEm, l.FormaPagamento, l.NumeroParcela, l.TotalParcelas, "lancamento", l.Tags))
             .ToListAsync();
     }
+
+    public Task<List<string>> ListarTagsMaisUsadasAsync(Guid lojaId, int maximo) =>
+        db.Database.SqlQuery<string>($"""
+            SELECT t AS "Value"
+            FROM lancamentos_financeiros l, unnest(l.tags) AS t
+            WHERE l.loja_id = {lojaId}
+            GROUP BY t
+            ORDER BY count(*) DESC, t
+            LIMIT {maximo}
+            """).ToListAsync();
 
     public Task<List<string>> ListarDescricoesRecentesAsync(Guid lojaId, string tipo) =>
         db.LancamentosFinanceiros

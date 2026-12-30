@@ -52,6 +52,7 @@ public class AlterarTotalParcelasCommandHandler(ILancamentosRepository repositor
                     NumeroParcela = atual + i,
                     Status = "pendente",
                     Avisar = ultima.Avisar,
+                    Tags = [.. ultima.Tags],
                 });
             }
             foreach (var p in ordenadas) p.TotalParcelas = req.Total;

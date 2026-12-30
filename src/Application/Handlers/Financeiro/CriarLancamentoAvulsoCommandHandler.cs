@@ -16,6 +16,9 @@ public class CriarLancamentoAvulsoCommandHandler(ILancamentosRepository reposito
             return Resultado.Invalido(LancamentosRegras.MensagemFormaPagamentoInvalida);
         var formaGravada = LancamentosRegras.FormaGravadaAoCriar(req.JaPago, forma);
 
+        var (erroTags, tags) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+
         var lancamento = new LancamentoFinanceiro
         {
             LojaId = lojaId,
@@ -30,6 +33,7 @@ public class CriarLancamentoAvulsoCommandHandler(ILancamentosRepository reposito
             Status = req.JaPago ? "pago" : "pendente",
             PagoEm = req.JaPago ? DateTime.UtcNow : null,
             FormaPagamento = formaGravada,
+            Tags = [.. tags],
         };
         repositorio.Adicionar(lancamento);
         await repositorio.SalvarAsync();

@@ -18,7 +18,13 @@ public class EditarLancamentoCommandHandler(ILancamentosRepository repositorio, 
         if (!LancamentosRegras.TentarDecidirFormaAoEditar(req.FormaPagamento, lanc.Status, lanc.FormaPagamento, out var formaFinal))
             return Resultado.Invalido(LancamentosRegras.MensagemFormaPagamentoInvalida);
 
+        // Tags: ausente = não mexe; [] = limpa; valor = grava normalizado. Valem para a linha editada e para as que a edição em lote atinge.
+        var (erroTags, tagsNormalizadas) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+        var tags = req.Tags is null ? null : tagsNormalizadas;
+
         lanc.FormaPagamento = formaFinal;   // nenhum modo abaixo mexe na forma: as pendentes que recebem a edição em lote não têm forma
+        if (tags is not null) lanc.Tags = [.. tags];   // a linha editada sempre recebe as tags, esteja paga ou não
 
         var novoVencimento = LancamentosRegras.AoMeioDia(req.Vencimento);
         var novoDia = novoVencimento.Day;
@@ -28,7 +34,7 @@ public class EditarLancamentoCommandHandler(ILancamentosRepository repositorio, 
             var fixo = await repositorio.ObterFixoAsync(lanc.LancamentoFixoId.Value, lojaId);
             if (fixo is null) return Resultado.NaoEncontrado();
 
-            LancamentosApoio.AplicarEdicaoNoFixo(fixo, req, novoDia);
+            LancamentosApoio.AplicarEdicaoNoFixo(fixo, req, novoDia, tags);
 
             await fixos.LimparFuturosAsync(fixo.Id);
             await repositorio.SalvarAsync();
@@ -42,20 +48,20 @@ public class EditarLancamentoCommandHandler(ILancamentosRepository repositorio, 
 
             var corte = LancamentosRegras.PrimeiroDiaDoMes(lanc.Vencimento);
             var daquiPraFrente = await repositorio.ListarPendentesDoFixoAsync(fixo.Id, lojaId, corte);
-            foreach (var p in daquiPraFrente) LancamentosApoio.AplicarEdicaoNaOcorrencia(p, req, novoDia);
+            foreach (var p in daquiPraFrente) LancamentosApoio.AplicarEdicaoNaOcorrencia(p, req, novoDia, tags);
 
-            LancamentosApoio.AplicarEdicaoNoFixo(fixo, req, novoDia);
+            LancamentosApoio.AplicarEdicaoNoFixo(fixo, req, novoDia, tags);
         }
         else if (modo == "futuras" && lanc.Modo == "parcelada" && lanc.GrupoParcelamentoId.HasValue)
         {
             var corte = LancamentosRegras.PrimeiroDiaDoMes(lanc.Vencimento);
             var daquiPraFrente = await repositorio.ListarPendentesDoGrupoAsync(lanc.GrupoParcelamentoId.Value, lojaId, corte);
-            foreach (var p in daquiPraFrente) LancamentosApoio.AplicarEdicaoNaOcorrencia(p, req, novoDia);
+            foreach (var p in daquiPraFrente) LancamentosApoio.AplicarEdicaoNaOcorrencia(p, req, novoDia, tags);
         }
         else if (modo == "todas" && lanc.Modo == "parcelada" && lanc.GrupoParcelamentoId.HasValue)
         {
             var pendentes = await repositorio.ListarPendentesDoGrupoAsync(lanc.GrupoParcelamentoId.Value, lojaId, null);
-            foreach (var p in pendentes) LancamentosApoio.AplicarEdicaoNaOcorrencia(p, req, novoDia);
+            foreach (var p in pendentes) LancamentosApoio.AplicarEdicaoNaOcorrencia(p, req, novoDia, tags);
         }
         else
         {

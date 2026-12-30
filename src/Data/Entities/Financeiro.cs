@@ -56,6 +56,10 @@ public class LancamentoFixo
     public string? Observacao { get; set; }
 
     public bool Avisar { get; set; } = true;
+
+    // Tags (minúsculas, sem '#', sem repetir): as ocorrências geradas herdam
+    public string[] Tags { get; set; } = [];
+
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 }
 
@@ -117,6 +121,9 @@ public class LancamentoFinanceiro
     // saiu/entrou da ContaBancariaId vinculada, então o cálculo de saldo da conta deve
     // ignorá-lo completamente, mesmo estando marcado como "pago".
     public bool NaoAfetaSaldo { get; set; } = false;
+
+    // Tags do lançamento (minúsculas, sem '#', sem repetir; até 10 de até 30 caracteres): organizam a lista, não mudam saldo
+    public string[] Tags { get; set; } = [];
 
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 }

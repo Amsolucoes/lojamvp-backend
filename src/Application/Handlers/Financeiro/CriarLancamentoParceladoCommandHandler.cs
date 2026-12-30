@@ -20,6 +20,9 @@ public class CriarLancamentoParceladoCommandHandler(ILancamentosRepository repos
             return Resultado.Invalido(LancamentosRegras.MensagemFormaPagamentoInvalida);
         var formaGravada = LancamentosRegras.FormaGravadaAoCriar(req.JaPago, forma);
 
+        var (erroTags, tags) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+
         var grupoId = Guid.NewGuid();
         var lista = new List<LancamentoFinanceiro>();
 
@@ -42,6 +45,7 @@ public class CriarLancamentoParceladoCommandHandler(ILancamentosRepository repos
                 Status = (req.JaPago && i == 0) ? "pago" : "pendente",
                 PagoEm = (req.JaPago && i == 0) ? DateTime.UtcNow : null,
                 FormaPagamento = i == 0 ? formaGravada : null,
+                Tags = [.. tags],
             });
         }
 

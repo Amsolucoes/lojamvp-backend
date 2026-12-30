@@ -1,13 +1,14 @@
 namespace LojaApi.Application.Financeiro;
 
 // O que a API do Financeiro (lançamentos, parcelas e fixos) RECEBE (os nomes das propriedades são o JSON do corpo)
+// Tags (opcional, até 10 de 30 caracteres): na criação, ausente = sem tags; na edição, ausente = não mexe e [] = limpa. Veja TagsRegras.
 
-public record SalvarLancamentoAvulsoRequest(Guid ContaBancariaId, string Tipo, string Descricao, Guid? CategoriaId, decimal Valor, DateTime Vencimento, string? Observacao, bool JaPago = false, bool Avisar = true, string? FormaPagamento = null);
-public record SalvarLancamentoParceladoRequest(Guid ContaBancariaId, string Tipo, string Descricao, Guid? CategoriaId, decimal ValorParcela, int? TotalParcelas, DateTime PrimeiroVencimento, DateTime? DataFim, string? Observacao, bool JaPago = false, bool Avisar = true, string? FormaPagamento = null);
-public record SalvarLancamentoFixoRequest(Guid ContaBancariaId, string Tipo, string Descricao, Guid? CategoriaId, decimal Valor, int DiaVencimento, string? Observacao, DateTime? DataInicio = null, bool JaPago = false, bool Avisar = true, string? FormaPagamento = null);
+public record SalvarLancamentoAvulsoRequest(Guid ContaBancariaId, string Tipo, string Descricao, Guid? CategoriaId, decimal Valor, DateTime Vencimento, string? Observacao, bool JaPago = false, bool Avisar = true, string? FormaPagamento = null, List<string>? Tags = null);
+public record SalvarLancamentoParceladoRequest(Guid ContaBancariaId, string Tipo, string Descricao, Guid? CategoriaId, decimal ValorParcela, int? TotalParcelas, DateTime PrimeiroVencimento, DateTime? DataFim, string? Observacao, bool JaPago = false, bool Avisar = true, string? FormaPagamento = null, List<string>? Tags = null);
+public record SalvarLancamentoFixoRequest(Guid ContaBancariaId, string Tipo, string Descricao, Guid? CategoriaId, decimal Valor, int DiaVencimento, string? Observacao, DateTime? DataInicio = null, bool JaPago = false, bool Avisar = true, string? FormaPagamento = null, List<string>? Tags = null);
 public record MarcarPagamentoRequest(bool Pago, bool AbsorvidaSemConta = false);
 // FormaPagamento (só da conta já paga, só da linha editada): ausente/null = não mexe; "" = limpa; valor = grava (lista fechada: pix, boleto, debito, credito, dinheiro, transferencia, outro)
-public record EditarLancamentoRequest(string Descricao, Guid? CategoriaId, Guid ContaBancariaId, decimal Valor, DateTime Vencimento, string? Observacao, string? FormaPagamento = null);
+public record EditarLancamentoRequest(string Descricao, Guid? CategoriaId, Guid ContaBancariaId, decimal Valor, DateTime Vencimento, string? Observacao, string? FormaPagamento = null, List<string>? Tags = null);
 public record ToggleAvisarRequest(bool Avisar);
 public record ParcelasIdsRequest(List<Guid> Ids);
 public record ParcelasPagamentoRequest(List<Guid> Ids, bool Pago);

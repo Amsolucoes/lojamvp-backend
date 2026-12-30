@@ -65,6 +65,11 @@ public class LancamentosController(ILojaAtual lojaAtual) : ControllerBase
     public async Task<IActionResult> AlternarAvisar(Guid id, [FromBody] ToggleAvisarRequest req, [FromServices] ICommandHandler<AlternarAvisarCommand> handler) =>
         (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), id, req))).ParaResposta(this);
 
+    // Tags já usadas pela loja (distintas, mais usadas primeiro, até 30): a lista "Já usadas" do formulário
+    [HttpGet("tags")]
+    public async Task<IActionResult> ListarTagsJaUsadas([FromServices] IQueryHandler<ListarTagsJaUsadasQuery> handler) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User)))).ParaResposta(this);
+
     [HttpGet("lancamentos/descricoes")]
     public async Task<IActionResult> ListarDescricoesRecentes([FromQuery] string tipo, [FromServices] IQueryHandler<ListarDescricoesRecentesQuery> handler) =>
         (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), tipo))).ParaResposta(this);

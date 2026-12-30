@@ -16,6 +16,9 @@ public class CriarFixoCommandHandler(ILancamentosRepository repositorio, IGerado
             return Resultado.Invalido(LancamentosRegras.MensagemFormaPagamentoInvalida);
         var formaGravada = LancamentosRegras.FormaGravadaAoCriar(req.JaPago, forma);
 
+        var (erroTags, tags) = TagsRegras.Normalizar(req.Tags);
+        if (erroTags != null) return Resultado.Invalido(erroTags);
+
         var fixo = new LancamentoFixo
         {
             LojaId = lojaId,
@@ -29,6 +32,7 @@ public class CriarFixoCommandHandler(ILancamentosRepository repositorio, IGerado
             DataInicio = req.DataInicio.HasValue
                 ? DateTime.SpecifyKind(req.DataInicio.Value.Date, DateTimeKind.Utc)
                 : null,
+            Tags = [.. tags],
         };
         repositorio.Adicionar(fixo);
         await repositorio.SalvarAsync();

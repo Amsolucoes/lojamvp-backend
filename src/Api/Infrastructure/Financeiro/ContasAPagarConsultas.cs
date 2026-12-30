@@ -12,10 +12,19 @@ namespace LojaApi.Infrastructure.Financeiro;
 // As colunas ganham o nome da propriedade do DTO (o Dapper casa sem diferenciar maiúscula, mas sem o "_").
 public class ContasAPagarConsultas(AppDbContext db) : IContasAPagarConsultas
 {
+    // O Postgres entrega text[] ao Dapper como System.Array, que não casa com o "string[] Tags" do DTO: este tratador faz a ponte
+    static ContasAPagarConsultas() => SqlMapper.AddTypeHandler(new ListaDeTextoHandler());
+
+    private sealed class ListaDeTextoHandler : SqlMapper.TypeHandler<string[]>
+    {
+        public override string[] Parse(object value) => value is string[] lista ? lista : [];
+        public override void SetValue(IDbDataParameter parameter, string[]? value) => parameter.Value = value ?? [];
+    }
+
     public Task<List<LancamentoAPagarDto>> ListarAPagarAsync(Guid lojaId, DateTime inicio, DateTime fim) => ConsultarAsync<LancamentoAPagarDto>("""
         SELECT l.id AS Id, l.descricao AS Descricao, l.observacao AS Observacao, c.nome AS CategoriaNome, l.categoria_id AS CategoriaId,
                l.conta_bancaria_id AS ContaBancariaId, l.modo AS Modo, l.avisar AS Avisar, l.valor AS Valor, l.vencimento AS Vencimento,
-               l.status AS Status, l.pago_em AS PagoEm, l.forma_pagamento AS FormaPagamento, l.numero_parcela AS NumeroParcela, l.total_parcelas AS TotalParcelas
+               l.status AS Status, l.pago_em AS PagoEm, l.forma_pagamento AS FormaPagamento, l.numero_parcela AS NumeroParcela, l.total_parcelas AS TotalParcelas, l.tags AS Tags
         FROM lancamentos_financeiros l
         LEFT JOIN categorias_financeiras c ON c.id = l.categoria_id
         WHERE l.loja_id = @LojaId AND l.tipo = 'pagar' AND l.vencimento >= @Inicio AND l.vencimento < @Fim AND l.cartao_origem_id IS NULL
