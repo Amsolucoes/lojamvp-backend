@@ -10,7 +10,7 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
 {
     public async Task<Resultado<object>> HandleAsync(PagarUnificadoQuery query)
     {
-        var (lojaIdOuNulo, ano, mes, modo, de, ate) = query;
+        var (lojaIdOuNulo, ano, mes, modo, de, ate, incluirFaturasPagas) = query;
         if (lojaIdOuNulo is not { } lojaId) return Resultado.Ok(Array.Empty<object>());
 
         await correcao.CorrigirAsync(lojaId);
@@ -87,7 +87,17 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
                 var financiamentoPendente = parcelasDoMes.Where(l => l.Status == "pendente").Sum(l => l.Valor);
 
                 var totalRestanteLinha = totalComprasPendente + financiamentoPendente;
-                if (totalRestanteLinha <= 0) continue;
+                if (totalRestanteLinha <= 0)
+                {
+                    // Opcional (Movimentos): a fatura PAGA vira uma linha "pago" no dia do pagamento. Parcial/financiada seguem como sempre (sem linha paga).
+                    if (incluirFaturasPagas && modo != "detalhado" && faturaExistente is { Status: "pago" })
+                    {
+                        var valorPago = faturaExistente.ValorPago > 0 ? faturaExistente.ValorPago : itensCiclo.Sum(i => i.Valor) + parcelasDoMes.Sum(l => l.Valor);
+                        if (valorPago > 0)
+                            linhasCartao.Add((vencimentoFatura, LinhaDeFatura(faturaExistente.Id, cartao, valorPago, vencimentoFatura, "pago", faturaExistente.PagoEm, $"Fatura {cartao.Nome}")));
+                    }
+                    continue;
+                }
 
                 if (modo == "detalhado")
                 {
@@ -104,28 +114,31 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
                         ? $"Fatura {cartao.Nome}" + (totalAntecipadoLinha > 0 ? $" (já antecipado {totalAntecipadoLinha:C})" : "")
                         : $"Fatura {cartao.Nome} (parcela de financiamento)";
 
-                    linhasCartao.Add((vencimentoFatura, new
-                    {
-                        id = cartao.Id,
-                        descricao = descricaoBase,
-                        categoriaNome = (string?)null,
-                        valor = totalRestanteLinha,
-                        vencimento = vencimentoFatura,
-                        status = "pendente",
-                        pagoEm = (DateTime?)null,
-                        numeroParcela = (int?)null,
-                        totalParcelas = (int?)null,
-                        tags = Array.Empty<string>(),
-                        origem = "cartao_fatura",
-                        cartaoId = cartao.Id,
-                        cartaoNome = cartao.Nome,
-                    }));
+                    linhasCartao.Add((vencimentoFatura, LinhaDeFatura(cartao.Id, cartao, totalRestanteLinha, vencimentoFatura, "pendente", null, descricaoBase)));
                 }
             }
 
         var unificado = lancamentos.Concat(linhasCartao).OrderBy(x => x.Vencimento).Select(x => x.Linha).ToList();
         return Resultado.Ok(unificado);
     }
+
+    // Linha da fatura (agrupada): a pendente usa o id do cartão (como sempre); a paga, o id da fatura, para não colidir entre meses
+    private static object LinhaDeFatura(Guid id, CartaoAtivoDto cartao, decimal valor, DateTime vencimento, string status, DateTime? pagoEm, string descricao) => new
+    {
+        id,
+        descricao,
+        categoriaNome = (string?)null,
+        valor,
+        vencimento,
+        status,
+        pagoEm,
+        numeroParcela = (int?)null,
+        totalParcelas = (int?)null,
+        tags = Array.Empty<string>(),
+        origem = "cartao_fatura",
+        cartaoId = cartao.Id,
+        cartaoNome = cartao.Nome,
+    };
 
     private static object LinhaDeItem(Guid id, string descricao, string? categoriaNome, decimal valor, DateTime vencimento, int? numeroParcela, int? totalParcelas, CartaoAtivoDto cartao) => new
     {
