@@ -46,7 +46,7 @@ public class CriarFixoCommandHandler(ILancamentosRepository repositorio, IGerado
             if (primeiraOcorrencia != null)
             {
                 primeiraOcorrencia.Status = "pago";
-                primeiraOcorrencia.PagoEm = DateTime.UtcNow;
+                primeiraOcorrencia.PagoEm = LancamentosRegras.PagoEmAoCriar(true, primeiraOcorrencia.Vencimento, DateTime.UtcNow);
                 primeiraOcorrencia.FormaPagamento = formaGravada;
                 await repositorio.SalvarAsync();
             }

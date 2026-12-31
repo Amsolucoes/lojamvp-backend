@@ -31,7 +31,7 @@ public class CriarLancamentoAvulsoCommandHandler(ILancamentosRepository reposito
             Valor = req.Valor,
             Vencimento = LancamentosRegras.AoMeioDia(req.Vencimento),
             Status = req.JaPago ? "pago" : "pendente",
-            PagoEm = req.JaPago ? DateTime.UtcNow : null,
+            PagoEm = LancamentosRegras.PagoEmAoCriar(req.JaPago, req.Vencimento, DateTime.UtcNow),
             FormaPagamento = formaGravada,
             Tags = [.. tags],
         };

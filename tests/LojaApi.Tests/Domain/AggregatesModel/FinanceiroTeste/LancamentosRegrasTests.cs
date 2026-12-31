@@ -137,4 +137,34 @@ public class LancamentosRegrasTests
         Assert.True(LancamentosRegras.TentarDecidirFormaAoEditar(informada, status, atual, out var nova));
         Assert.Equal(esperada, nova);
     }
+
+    // ── PagoEm ao criar um lançamento já pago ────────────────────────────────
+
+    private static readonly DateTime Agora = new(2032, 5, 20, 14, 30, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void Pago_ao_criar_com_data_passada_usa_a_data_informada_ao_meio_dia() =>
+        Assert.Equal(new DateTime(2032, 5, 10, 12, 0, 0, DateTimeKind.Utc), LancamentosRegras.PagoEmAoCriar(true, new DateTime(2032, 5, 10, 22, 0, 0), Agora));
+
+    [Fact]
+    public void Pago_ao_criar_com_a_data_de_hoje_usa_a_data_informada_ao_meio_dia() =>
+        Assert.Equal(new DateTime(2032, 5, 20, 12, 0, 0, DateTimeKind.Utc), LancamentosRegras.PagoEmAoCriar(true, new DateTime(2032, 5, 20), Agora));
+
+    [Fact]
+    public void Pago_ao_criar_com_a_data_de_ontem_em_utc_usa_a_data_informada_para_quem_esta_atras_do_utc() =>
+        Assert.Equal(new DateTime(2032, 5, 19, 12, 0, 0, DateTimeKind.Utc), LancamentosRegras.PagoEmAoCriar(true, new DateTime(2032, 5, 19), new DateTime(2032, 5, 20, 2, 0, 0, DateTimeKind.Utc)));
+
+    [Theory]
+    [InlineData(2032, 5, 21)]
+    [InlineData(2032, 6, 1)]
+    [InlineData(2033, 1, 1)]
+    public void Pago_ao_criar_com_data_futura_usa_o_agora(int ano, int mes, int dia) =>
+        Assert.Equal(Agora, LancamentosRegras.PagoEmAoCriar(true, new DateTime(ano, mes, dia), Agora));
+
+    [Theory]
+    [InlineData(2032, 5, 10)]
+    [InlineData(2032, 5, 20)]
+    [InlineData(2032, 7, 1)]
+    public void Nao_pago_ao_criar_nao_tem_PagoEm(int ano, int mes, int dia) =>
+        Assert.Null(LancamentosRegras.PagoEmAoCriar(false, new DateTime(ano, mes, dia), Agora));
 }
