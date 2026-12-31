@@ -8,21 +8,46 @@ namespace LojaApi.Infrastructure.Financeiro;
 // Acesso aos dados dos lançamentos financeiros (EF Core). Só lê e grava; as regras ficam nos handlers.
 public class LancamentosRepository(AppDbContext db) : ILancamentosRepository
 {
-    public Task<List<LancamentoAReceberDto>> ListarAReceberAsync(Guid lojaId, DateTime? de, DateTime? ate)
+    public Task<List<LancamentoAReceberDto>> ListarAReceberAsync(Guid lojaId, DateTime? de, DateTime? ate, bool pelaDataDoPagamento = false)
     {
         var q = db.LancamentosFinanceiros.Where(l => l.LojaId == lojaId && l.Tipo == "receber");
-        if (de.HasValue) q = q.Where(l => l.Vencimento >= de.Value);
-        if (ate.HasValue) q = q.Where(l => l.Vencimento <= ate.Value.AddDays(1));
+        if (pelaDataDoPagamento)
+        {
+            // Pelo pagamento: traz as do período pelo vencimento OU pelo pago_em; o handler fica só com o dia que vale para cada uma
+            var (inicio, fim) = PeriodoDoPagamento(de, ate);
+            q = q.Where(l => (l.Vencimento >= inicio && l.Vencimento < fim) || (l.Status == "pago" && l.PagoEm >= inicio && l.PagoEm < fim));
+        }
+        else
+        {
+            // Data sem fuso (ex.: 2032-01-31) chega como "Unspecified" e o Npgsql recusa: vale como UTC
+            if (de.HasValue) { var inicioVenc = ComoUtc(de.Value); q = q.Where(l => l.Vencimento >= inicioVenc); }
+            if (ate.HasValue) { var fimVenc = ComoUtc(ate.Value).AddDays(1); q = q.Where(l => l.Vencimento <= fimVenc); }
+        }
 
         return q.Select(l => new LancamentoAReceberDto(l.Id, l.Descricao, l.Observacao, l.Categoria != null ? l.Categoria.Nome : null, l.Modo, l.CategoriaId,
             l.ContaBancariaId, l.NumeroParcela, l.TotalParcelas, l.Valor, l.Vencimento, l.Status, l.PagoEm, "avulso", l.Tags)).ToListAsync();
     }
 
-    public Task<List<MensalidadeDePlanoDto>> ListarMensalidadesDePlanosAsync(Guid lojaId, DateTime? de, DateTime? ate)
+    private static DateTime ComoUtc(DateTime data) => data.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(data, DateTimeKind.Utc) : data;
+
+    // [de, ate] em dias inteiros (o "até" inclusive) como intervalo [inicio, fim) em UTC; sem limite, o intervalo é aberto
+    private static (DateTime Inicio, DateTime Fim) PeriodoDoPagamento(DateTime? de, DateTime? ate) =>
+        (de.HasValue ? DateTime.SpecifyKind(de.Value.Date, DateTimeKind.Utc) : DateTime.MinValue.AddYears(1),
+         ate.HasValue ? DateTime.SpecifyKind(ate.Value.Date, DateTimeKind.Utc).AddDays(1) : DateTime.MaxValue.AddYears(-1));
+
+    public Task<List<MensalidadeDePlanoDto>> ListarMensalidadesDePlanosAsync(Guid lojaId, DateTime? de, DateTime? ate, bool pelaDataDoPagamento = false)
     {
         var q = db.PagamentosPlano.Where(p => p.LojaId == lojaId);
-        if (de.HasValue) q = q.Where(p => p.MesReferencia.Date >= de.Value.Date);
-        if (ate.HasValue) q = q.Where(p => p.MesReferencia.Date <= ate.Value.Date);
+        if (pelaDataDoPagamento)
+        {
+            var (inicio, fim) = PeriodoDoPagamento(de, ate);
+            q = q.Where(p => (p.MesReferencia >= inicio && p.MesReferencia < fim) || (p.Status == "pago" && p.PagoEm >= inicio && p.PagoEm < fim));
+        }
+        else
+        {
+            if (de.HasValue) { var inicioMes = ComoUtc(de.Value).Date; q = q.Where(p => p.MesReferencia.Date >= inicioMes); }
+            if (ate.HasValue) { var fimMes = ComoUtc(ate.Value).Date; q = q.Where(p => p.MesReferencia.Date <= fimMes); }
+        }
 
         return q
             .Join(db.AssinaturasCliente, p => p.AssinaturaId, a => a.Id, (p, a) => new { p, a })

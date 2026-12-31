@@ -10,15 +10,17 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
 {
     public async Task<Resultado<object>> HandleAsync(PagarUnificadoQuery query)
     {
-        var (lojaIdOuNulo, ano, mes, modo, de, ate, incluirFaturasPagas) = query;
+        var (lojaIdOuNulo, ano, mes, modo, de, ate, incluirFaturasPagas, pelaDataDoPagamento) = query;
         if (lojaIdOuNulo is not { } lojaId) return Resultado.Ok(Array.Empty<object>());
 
         await correcao.CorrigirAsync(lojaId);
 
         var (inicioMes, fimMes) = ContasAPagarRegras.PeriodoConsultado(ano, mes, de, ate, DateTime.UtcNow);
 
-        var lancamentos = (await consultas.ListarAPagarAsync(lojaId, inicioMes, fimMes))
-            .Select(l => (l.Vencimento, Linha: (object)new
+        // Com a opção, a conta paga vale pelo dia do pagamento e a pendente pelo vencimento; a lista é ordenada pelo dia exibido
+        var lancamentos = (await consultas.ListarAPagarAsync(lojaId, inicioMes, fimMes, pelaDataDoPagamento))
+            .Where(l => ContasAPagarRegras.EntraNoPeriodo(pelaDataDoPagamento, l.Status, l.Vencimento, l.PagoEm, inicioMes, fimMes))
+            .Select(l => (Vencimento: ContasAPagarRegras.DataNoPeriodo(pelaDataDoPagamento, l.Status, l.Vencimento, l.PagoEm), Linha: (object)new
             {
                 l.Id,
                 descricao = l.Descricao,
@@ -90,7 +92,7 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
                 if (totalRestanteLinha <= 0)
                 {
                     // Opcional (Movimentos): a fatura PAGA vira uma linha "pago" no dia do pagamento. Parcial/financiada seguem como sempre (sem linha paga).
-                    if (incluirFaturasPagas && modo != "detalhado" && faturaExistente is { Status: "pago" })
+                    if (incluirFaturasPagas && !pelaDataDoPagamento && modo != "detalhado" && faturaExistente is { Status: "pago" })
                     {
                         var valorPago = faturaExistente.ValorPago > 0 ? faturaExistente.ValorPago : itensCiclo.Sum(i => i.Valor) + parcelasDoMes.Sum(l => l.Valor);
                         if (valorPago > 0)
@@ -117,6 +119,18 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
                     linhasCartao.Add((vencimentoFatura, LinhaDeFatura(cartao.Id, cartao, totalRestanteLinha, vencimentoFatura, "pendente", null, descricaoBase)));
                 }
             }
+
+        // Pelo dia do pagamento, a fatura paga entra no mês em que foi paga (mesmo que o vencimento seja de outro mês)
+        if (pelaDataDoPagamento && incluirFaturasPagas && modo != "detalhado" && cartoes.Count > 0)
+        {
+            foreach (var f in await consultas.ListarFaturasPagasNoPeriodoAsync(cartoes.Select(c => c.Id).ToList(), inicioMes, fimMes))
+            {
+                var cartao = cartoes.First(c => c.Id == f.CartaoCreditoId);
+                var valor = f.ValorPago > 0 ? f.ValorPago : f.Total;
+                if (valor > 0)
+                    linhasCartao.Add((f.PagoEm, LinhaDeFatura(f.Id, cartao, valor, f.Vencimento, "pago", f.PagoEm, $"Fatura {cartao.Nome}")));
+            }
+        }
 
         var unificado = lancamentos.Concat(linhasCartao).OrderBy(x => x.Vencimento).Select(x => x.Linha).ToList();
         return Resultado.Ok(unificado);

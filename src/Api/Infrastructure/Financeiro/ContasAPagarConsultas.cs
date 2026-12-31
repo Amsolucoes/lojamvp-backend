@@ -12,14 +12,21 @@ namespace LojaApi.Infrastructure.Financeiro;
 // As colunas ganham o nome da propriedade do DTO (o Dapper casa sem diferenciar maiúscula, mas sem o "_").
 public class ContasAPagarConsultas(AppDbContext db) : IContasAPagarConsultas
 {
-    public Task<List<LancamentoAPagarDto>> ListarAPagarAsync(Guid lojaId, DateTime inicio, DateTime fim) => ConsultarAsync<LancamentoAPagarDto>("""
+    public Task<List<LancamentoAPagarDto>> ListarAPagarAsync(Guid lojaId, DateTime inicio, DateTime fim, bool pelaDataDoPagamento = false) => ConsultarAsync<LancamentoAPagarDto>("""
         SELECT l.id AS Id, l.descricao AS Descricao, l.observacao AS Observacao, c.nome AS CategoriaNome, l.categoria_id AS CategoriaId,
                l.conta_bancaria_id AS ContaBancariaId, l.modo AS Modo, l.avisar AS Avisar, l.valor AS Valor, l.vencimento AS Vencimento,
                l.status AS Status, l.pago_em AS PagoEm, l.forma_pagamento AS FormaPagamento, l.numero_parcela AS NumeroParcela, l.total_parcelas AS TotalParcelas, l.tags AS Tags
         FROM lancamentos_financeiros l
         LEFT JOIN categorias_financeiras c ON c.id = l.categoria_id
-        WHERE l.loja_id = @LojaId AND l.tipo = 'pagar' AND l.vencimento >= @Inicio AND l.vencimento < @Fim AND l.cartao_origem_id IS NULL
-        """, new { LojaId = lojaId, Inicio = inicio, Fim = fim });
+        WHERE l.loja_id = @LojaId AND l.tipo = 'pagar' AND l.cartao_origem_id IS NULL
+          AND ((l.vencimento >= @Inicio AND l.vencimento < @Fim) OR (@Pela AND l.status = 'pago' AND l.pago_em >= @Inicio AND l.pago_em < @Fim))
+        """, new { LojaId = lojaId, Inicio = inicio, Fim = fim, Pela = pelaDataDoPagamento });
+
+    public Task<List<FaturaPagaDto>> ListarFaturasPagasNoPeriodoAsync(List<Guid> cartaoIds, DateTime inicio, DateTime fim) => ConsultarAsync<FaturaPagaDto>("""
+        SELECT id AS Id, cartao_credito_id AS CartaoCreditoId, valor_pago AS ValorPago, total AS Total, vencimento AS Vencimento, pago_em AS PagoEm
+        FROM faturas_cartao
+        WHERE cartao_credito_id = ANY(@CartaoIds) AND status = 'pago' AND pago_em >= @Inicio AND pago_em < @Fim
+        """, new { CartaoIds = cartaoIds.ToArray(), Inicio = inicio, Fim = fim });
 
     public Task<List<CartaoAtivoDto>> ListarCartoesAtivosAsync(Guid lojaId) => ConsultarAsync<CartaoAtivoDto>("""
         SELECT id AS Id, nome AS Nome, dia_fechamento AS DiaFechamento, dia_vencimento AS DiaVencimento
