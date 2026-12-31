@@ -15,6 +15,20 @@ public static class ContasAPagarRegras
         return (inicio, inicio.AddMonths(1));
     }
 
+    // Movimentos "pelo dia do pagamento": a conta PAGA (com data de pagamento) vale no dia em que foi paga; pendente, ou paga sem data (legado), no vencimento.
+    // Sem a opção ligada, tudo vale pelo vencimento, como sempre.
+    public static bool ValePeloPagamento(bool pelaDataDoPagamento, string status, DateTime? pagoEm) => pelaDataDoPagamento && status == "pago" && pagoEm.HasValue;
+
+    public static DateTime DataNoPeriodo(bool pelaDataDoPagamento, string status, DateTime vencimento, DateTime? pagoEm) =>
+        ValePeloPagamento(pelaDataDoPagamento, status, pagoEm) ? pagoEm!.Value : vencimento;
+
+    // Período [inicio, fim) em UTC: cada conta cai em exatamente um período (o da sua data acima)
+    public static bool EntraNoPeriodo(bool pelaDataDoPagamento, string status, DateTime vencimento, DateTime? pagoEm, DateTime inicio, DateTime fim)
+    {
+        var data = DataNoPeriodo(pelaDataDoPagamento, status, vencimento, pagoEm);
+        return data >= inicio && data < fim;
+    }
+
     // Meses (no máximo 36) cujas faturas podem vencer dentro do período
     public static List<(int Ano, int Mes)> MesesDoPeriodo(DateTime inicio, DateTime fim)
     {

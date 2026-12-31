@@ -19,8 +19,8 @@ public class ContasAPagarController(ILojaAtual lojaAtual) : ControllerBase
     // Contas a Pagar unificado (lançamentos + cartões)
     [HttpGet("pagar-unificado")]
     public async Task<IActionResult> PagarUnificado([FromServices] IQueryHandler<PagarUnificadoQuery> handler, [FromQuery] int? ano, [FromQuery] int? mes,
-        [FromQuery] string modo = "agrupado", [FromQuery] DateTime? de = null, [FromQuery] DateTime? ate = null, [FromQuery] bool incluirFaturasPagas = false) =>
-        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), ano, mes, modo, de, ate, incluirFaturasPagas))).ParaResposta(this);
+        [FromQuery] string modo = "agrupado", [FromQuery] DateTime? de = null, [FromQuery] DateTime? ate = null, [FromQuery] bool incluirFaturasPagas = false, [FromQuery] bool pelaDataDoPagamento = false) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), ano, mes, modo, de, ate, incluirFaturasPagas, pelaDataDoPagamento))).ParaResposta(this);
 
     // Faturas de cartão de um mês — com o que já foi pago, parcial e parcelamento
     [HttpGet("faturas-do-mes")]

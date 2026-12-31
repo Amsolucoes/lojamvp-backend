@@ -7,8 +7,8 @@ namespace LojaApi.Application.Financeiro;
 public interface ILancamentosRepository
 {
     // ── Leituras prontas para a API ──
-    Task<List<LancamentoAReceberDto>> ListarAReceberAsync(Guid lojaId, DateTime? de, DateTime? ate);
-    Task<List<MensalidadeDePlanoDto>> ListarMensalidadesDePlanosAsync(Guid lojaId, DateTime? de, DateTime? ate);
+    Task<List<LancamentoAReceberDto>> ListarAReceberAsync(Guid lojaId, DateTime? de, DateTime? ate, bool pelaDataDoPagamento = false);   // com a opção, traz também as com pago_em no período (o handler filtra pela regra)
+    Task<List<MensalidadeDePlanoDto>> ListarMensalidadesDePlanosAsync(Guid lojaId, DateTime? de, DateTime? ate, bool pelaDataDoPagamento = false);
     Task<List<LancamentoListadoDto>> ListarPorTipoAsync(Guid lojaId, string tipo, DateTime? inicio, DateTime? fim);   // por vencimento; [inicio, fim) se informado
     Task<List<string>> ListarTagsMaisUsadasAsync(Guid lojaId, int maximo);                          // tags distintas dos lançamentos e das compras de cartão da loja, as mais usadas primeiro (empate: ordem alfabética)
     Task<List<string>> ListarDescricoesRecentesAsync(Guid lojaId, string tipo);                     // distintas, da mais nova, até 50

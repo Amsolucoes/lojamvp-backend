@@ -14,8 +14,8 @@ public class LancamentosController(ILojaAtual lojaAtual) : ControllerBase
 {
     // ── Contas a Receber — visão unificada (Lançamentos + Planos) ──
     [HttpGet("receber-unificado")]
-    public async Task<IActionResult> ReceberUnificado([FromQuery] DateTime? de, [FromQuery] DateTime? ate, [FromServices] IQueryHandler<ReceberUnificadoQuery> handler) =>
-        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), de, ate))).ParaResposta(this);
+    public async Task<IActionResult> ReceberUnificado([FromQuery] DateTime? de, [FromQuery] DateTime? ate, [FromServices] IQueryHandler<ReceberUnificadoQuery> handler, [FromQuery] bool pelaDataDoPagamento = false) =>
+        (await handler.HandleAsync(new(await lojaAtual.ObterIdAsync(User), de, ate, pelaDataDoPagamento))).ParaResposta(this);
 
     [HttpPost("lancamentos/avulso")]
     public async Task<IActionResult> CriarAvulso([FromBody] SalvarLancamentoAvulsoRequest req, [FromServices] ICommandHandler<CriarLancamentoAvulsoCommand> handler) =>

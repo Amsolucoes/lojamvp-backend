@@ -4,7 +4,8 @@ namespace LojaApi.Application.Financeiro;
 // Implementado em Infrastructure/Financeiro com Dapper (SQL direto), na mesma conexão e transação do AppDbContext.
 public interface IContasAPagarConsultas
 {
-    Task<List<LancamentoAPagarDto>> ListarAPagarAsync(Guid lojaId, DateTime inicio, DateTime fim);                  // sem as parcelas de financiamento de cartão
+    Task<List<LancamentoAPagarDto>> ListarAPagarAsync(Guid lojaId, DateTime inicio, DateTime fim, bool pelaDataDoPagamento = false);   // sem as parcelas de financiamento de cartão; com a opção, traz também as com pago_em no período (o handler filtra pela regra)
+    Task<List<FaturaPagaDto>> ListarFaturasPagasNoPeriodoAsync(List<Guid> cartaoIds, DateTime inicio, DateTime fim);   // status pago e pago_em em [inicio, fim)
     Task<List<CartaoAtivoDto>> ListarCartoesAtivosAsync(Guid lojaId);
     Task<List<ItemDeCartaoDto>> ListarItensDeCartaoAsync(List<Guid> cartaoIds, DateTime desde, DateTime ate);       // [desde, ate)
     Task<List<CompraDeCartaoDto>> ListarComprasDeCartaoAsync(List<Guid> cartaoIds, DateTime desde, DateTime ate);   // [desde, ate)

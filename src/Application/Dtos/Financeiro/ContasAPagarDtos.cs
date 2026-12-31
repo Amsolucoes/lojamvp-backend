@@ -18,6 +18,7 @@ public record CompraDeCartaoDto(Guid CartaoId, DateTime DataCompra, decimal Valo
 public record ParcelaDoCartaoDto(Guid Id, Guid? CartaoOrigemId, string Descricao, decimal Valor, DateTime Vencimento, string Status, int? NumeroParcela, int? TotalParcelas,
     Guid? FaturaCartaoId, DateTime? PagoEm);
 
+public record FaturaPagaDto(Guid Id, Guid CartaoCreditoId, decimal ValorPago, decimal Total, DateTime Vencimento, DateTime PagoEm);
 public record FaturaLeveDto(Guid Id, Guid CartaoCreditoId, DateTime MesReferencia, string Status, decimal ValorPago, DateTime? PagoEm);
 
 public record AntecipadoPorFaturaDto(Guid FaturaId, decimal Total);
