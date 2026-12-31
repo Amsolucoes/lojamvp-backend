@@ -145,7 +145,7 @@ public class FinanceiroMovimentacoesDaContaApiTests(ApiFixture api)
         var transferencia = Por("saida", transf: true);
         Assert.Equal(-10m, transferencia.GetProperty("valor").GetDecimal());
         Assert.Equal("Transferência para Outra — Pagamento", transferencia.GetProperty("descricao").GetString());
-        Assert.Equal(["id", "data", "tipo", "valor", "descricao", "transferencia"], itens[0].EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["id", "data", "tipo", "valor", "descricao", "transferencia", "origem"], itens[0].EnumerateObject().Select(x => x.Name));
         Assert.All(itens, i => Assert.NotEqual(Guid.Empty, i.GetProperty("id").GetGuid()));
     }
 
@@ -213,18 +213,19 @@ public class FinanceiroMovimentacoesDaContaApiTests(ApiFixture api)
     }
 
     [FatoIntegracao]
-    public async Task Movimentacoes_nao_incluem_lancamentos_pagos_nem_ajustes_de_outras_contas()
+    public async Task Movimentacoes_incluem_o_lancamento_pago_da_conta_mas_nao_os_ajustes_de_outras_contas()
     {
         var loja = await api.NovaLojaAsync();
         var conta = await loja.ContaPelaApiAsync("Principal", 100m);
         var outra = await loja.ContaPelaApiAsync("Outra", 0m);
-        await loja.AvulsoPelaApiAsync(conta, jaPago: true);   // um pagamento de lançamento não é movimentação de ajuste
-        (await loja.Painel.Post($"{Rota}/contas/{outra}/ajuste", new { tipo = "entrada", valor = 9m, novoSaldo = 0m })).DeveSerSucesso();
+        await loja.AvulsoPelaApiAsync(conta, jaPago: true);   // o pagamento do lançamento é uma movimentação da conta (origem "lancamento")
+        (await loja.Painel.Post($"{Rota}/contas/{outra}/ajuste", new { tipo = "entrada", valor = 9m, novoSaldo = 0m })).DeveSerSucesso();   // o ajuste da outra conta não
 
         var r = (await loja.Painel.Get(Movs(conta))).Json;
 
-        Assert.Equal(0, r.GetProperty("total").GetInt32());
-        Assert.Empty(r.GetProperty("itens").EnumerateArray());
+        Assert.Equal(1, r.GetProperty("total").GetInt32());
+        var item = Assert.Single(r.GetProperty("itens").EnumerateArray());
+        Assert.Equal(("lancamento", -100m), (item.GetProperty("origem").GetString(), item.GetProperty("valor").GetDecimal()));
     }
 
     [FatoIntegracao]

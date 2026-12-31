@@ -64,19 +64,52 @@ public class FinanceiroRepository(AppDbContext db) : IFinanceiroRepository
     }
 
     public void Adicionar(ContaBancaria conta) => db.ContasBancarias.Add(conta);
-    public async Task<AjustesDaContaPaginaDto> ListarAjustesDaContaAsync(Guid lojaId, Guid contaId, DateTime? de, DateTime? ate, int pagina, int porPagina)
+    // O extrato da conta é feito do mesmo que compõe o saldo (CalcularSaldosAsync): ajustes, lançamentos pagos que afetam o saldo, faturas pagas e antecipados.
+    // Valor com sinal; a data é a do ajuste ou a do pagamento (pago_em; sem ele, o vencimento, como o legado).
+    public async Task<MovimentacoesDaContaPaginaDto> ListarMovimentacoesDaContaAsync(Guid lojaId, Guid contaId, DateTime? de, DateTime? ate, int pagina, int porPagina)
     {
-        var q = db.AjustesContaBancaria.AsNoTracking().Where(a => a.LojaId == lojaId && a.ContaBancariaId == contaId);
-        if (de.HasValue) q = q.Where(a => a.CriadoEm >= de.Value);
-        if (ate.HasValue) q = q.Where(a => a.CriadoEm < ate.Value);
+        var ajustes = db.AjustesContaBancaria.AsNoTracking().Where(a => a.LojaId == lojaId && a.ContaBancariaId == contaId)
+            .Select(a => new MovimentoDaContaLinha
+            {
+                Id = a.Id, Data = a.CriadoEm, Tipo = a.Tipo, Valor = a.Tipo == "saida" ? -a.Valor : a.Valor, Descricao = a.Observacao,
+                Transferencia = a.TransferenciaGrupoId != null, Origem = "ajuste",
+            });
 
-        // Totais do filtro inteiro, com o sinal de cada tipo (saída subtrai; o ajuste já vem com sinal): positivos são entradas, negativos são saídas
-        var resumo = await q.Select(a => new { Sinal = a.Tipo == "saida" ? -a.Valor : a.Valor })
-            .GroupBy(_ => 1)
-            .Select(g => new { Total = g.Count(), Entradas = g.Sum(x => x.Sinal > 0 ? x.Sinal : 0m), Saidas = g.Sum(x => x.Sinal < 0 ? -x.Sinal : 0m) })
+        var lancamentos = db.LancamentosFinanceiros.AsNoTracking()
+            .Where(l => l.LojaId == lojaId && l.ContaBancariaId == contaId && l.Status == "pago" && !l.NaoAfetaSaldo)
+            .Select(l => new MovimentoDaContaLinha
+            {
+                Id = l.Id, Data = l.PagoEm ?? l.Vencimento, Tipo = l.Tipo == "receber" ? "entrada" : "saida", Valor = l.Tipo == "receber" ? l.Valor : -l.Valor,
+                Descricao = l.Descricao, Transferencia = false, Origem = "lancamento",
+            });
+
+        var faturas = db.FaturasCartao.AsNoTracking()
+            .Where(f => f.LojaId == lojaId && !f.NaoAfetaSaldo && (f.Status == "pago" || f.Status == "parcial" || f.Status == "financiada")
+                && f.ValorPago > 0 && (f.ContaBancariaId ?? f.CartaoCredito!.ContaBancariaId) == contaId)
+            .Select(f => new MovimentoDaContaLinha
+            {
+                Id = f.Id, Data = f.PagoEm ?? f.Vencimento, Tipo = "saida", Valor = -f.ValorPago, Descricao = "Fatura " + f.CartaoCredito!.Nome,
+                Transferencia = false, Origem = "fatura",
+            });
+
+        var antecipados = db.PagamentosAntecipadosFatura.AsNoTracking()
+            .Where(p => p.LojaId == lojaId && p.ContaBancariaId == contaId)
+            .Select(p => new MovimentoDaContaLinha
+            {
+                Id = p.Id, Data = p.Data, Tipo = "saida", Valor = -p.Valor, Descricao = "Pagamento antecipado - Fatura " + p.FaturaCartao!.CartaoCredito!.Nome,
+                Transferencia = false, Origem = "fatura",
+            });
+
+        var todos = ajustes.Concat(lancamentos).Concat(faturas).Concat(antecipados);
+        if (de.HasValue) todos = todos.Where(m => m.Data >= de.Value);
+        if (ate.HasValue) todos = todos.Where(m => m.Data < ate.Value);
+
+        // Totais do filtro inteiro: positivos são entradas, negativos são saídas (em módulo)
+        var resumo = await todos.GroupBy(_ => 1)
+            .Select(g => new { Total = g.Count(), Entradas = g.Sum(x => x.Valor > 0 ? x.Valor : 0m), Saidas = g.Sum(x => x.Valor < 0 ? -x.Valor : 0m) })
             .FirstOrDefaultAsync();
 
-        var itens = await q.OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id)
+        var itens = await todos.OrderByDescending(m => m.Data).ThenByDescending(m => m.Id)
             .Skip((pagina - 1) * porPagina).Take(porPagina).ToListAsync();
         return new(resumo?.Total ?? 0, resumo?.Entradas ?? 0m, resumo?.Saidas ?? 0m, itens);
     }
