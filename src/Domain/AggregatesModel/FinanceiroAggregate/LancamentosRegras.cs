@@ -42,6 +42,11 @@ public static class LancamentosRegras
     // Vencimentos e datas de pagamento escolhidas pelo usuário ficam ao meio-dia (UTC), para não "virar o dia" por fuso
     public static DateTime AoMeioDia(DateTime data) => DateTime.SpecifyKind(data.Date, DateTimeKind.Utc).AddHours(12);
 
+    // PagoEm de um lançamento criado já pago: o dia informado ao meio-dia (ex.: despesa paga ontem, cadastrada hoje). Não existe pagamento no futuro:
+    // se a data informada é depois de hoje (em UTC; "hoje" ou "ontem" valem, por causa do fuso de quem cadastra), usa o instante atual. Pendente: null.
+    public static DateTime? PagoEmAoCriar(bool jaPago, DateTime dataInformada, DateTime agoraUtc) =>
+        !jaPago ? null : dataInformada.Date <= agoraUtc.Date ? AoMeioDia(dataInformada) : agoraUtc;
+
     // Dia de vencimento do fixo: de 1 a 28 (para existir em todo mês); fora disso vale 10
     public static int DiaDoFixo(int dia) => dia is >= 1 and <= 28 ? dia : DiaPadraoDoFixo;
 

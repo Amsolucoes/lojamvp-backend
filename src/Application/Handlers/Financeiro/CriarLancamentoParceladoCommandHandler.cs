@@ -43,7 +43,7 @@ public class CriarLancamentoParceladoCommandHandler(ILancamentosRepository repos
                 NumeroParcela = i + 1,
                 TotalParcelas = totalParcelas,
                 Status = (req.JaPago && i == 0) ? "pago" : "pendente",
-                PagoEm = (req.JaPago && i == 0) ? DateTime.UtcNow : null,
+                PagoEm = LancamentosRegras.PagoEmAoCriar(req.JaPago && i == 0, req.PrimeiroVencimento, DateTime.UtcNow),
                 FormaPagamento = i == 0 ? formaGravada : null,
                 Tags = [.. tags],
             });
