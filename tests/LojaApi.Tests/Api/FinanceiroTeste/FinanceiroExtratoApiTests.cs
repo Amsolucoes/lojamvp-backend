@@ -492,6 +492,33 @@ public class FinanceiroExtratoApiTests(ApiFixture api)
         Assert.Equal(Utc(2026, 12, 14), padrao.PagoEm);
     }
 
+    // Data informada ao criar o lançamento: passada, hoje e "ontem em UTC" (23h30 em UTC-4) valem; amanhã em UTC ainda passa (tolerância); depois disso é futuro
+    [TeoriaIntegracao]
+    [InlineData(-40, 200)]
+    [InlineData(-1, 200)]
+    [InlineData(0, 200)]
+    [InlineData(1, 200)]
+    [InlineData(2, 400)]
+    [InlineData(40, 400)]
+    public async Task Criar_lancamento_com_data_informada_aceita_ate_amanha_em_utc_e_grava_o_PagoEm_ao_meio_dia(int dias, int esperado)
+    {
+        var (loja, conta) = await CenarioAsync(100m);
+        await loja.ImportarOkAsync(conta, Ofx(("LIMI0001", "20261214", -30m, "COMPRA LIMITE")));
+        var linhaId = (await loja.LinhaPorDescricaoAsync("COMPRA LIMITE")).GetProperty("id").GetGuid();
+        var dia = DateTime.UtcNow.Date.AddDays(dias);
+
+        var r = await loja.Painel.Post($"{RotaExtrato}/linhas/{linhaId}/criar-lancamento", new { data = dia.ToString("yyyy-MM-dd") });
+
+        Assert.Equal(esperado, r.Codigo);
+        if (esperado == 200)
+        {
+            var criado = await api.LancamentoFinanceiroNoBancoAsync(r.Json.GetProperty("lancamentoId").GetGuid());
+            var meioDia = new DateTime(dia.Year, dia.Month, dia.Day, 12, 0, 0, DateTimeKind.Utc);
+            Assert.Equal((meioDia, meioDia), (criado.PagoEm, criado.Vencimento));
+        }
+        else Assert.Equal("pendente", (await loja.LinhaPorDescricaoAsync("COMPRA LIMITE")).GetProperty("status").GetString());
+    }
+
     [FatoIntegracao]
     public async Task Criar_lancamento_de_entrada_usa_receber_descricao_digitada_e_valida_a_categoria()
     {
