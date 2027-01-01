@@ -209,20 +209,23 @@ public class FinanceiroTagsApiTests(ApiFixture api)
         var conta = await loja.ContaPelaApiAsync();
         (await loja.Painel.Post($"{Rota}/fixos", new { contaBancariaId = conta, tipo = "pagar", descricao = "Internet", valor = 100m, diaVencimento = 5, tags = new[] { "casa" } })).DeveSerSucesso();
         var fixo = Assert.Single(await api.FixosNoBancoAsync(loja.Id));
-        var ocorrencia = (await api.LancamentosDaLojaNoBancoAsync(loja.Id)).First(l => l.LancamentoFixoId == fixo.Id);
+        // "todas" apaga e regera as ocorrências futuras (ids novos): a ocorrência é lida de novo antes de cada edição (nos primeiros dias do mês a do dia 5 ainda é futura)
+        async Task<LojaApi.Models.LancamentoFinanceiro> Ocorrencia() => (await api.LancamentosDaLojaNoBancoAsync(loja.Id)).OrderBy(l => l.Vencimento).First(l => l.LancamentoFixoId == fixo.Id);
+        var ocorrencia = await Ocorrencia();
         var vencimento = ocorrencia.Vencimento.ToString("yyyy-MM-dd");
 
         (await loja.Painel.Put($"{Rota}/lancamentos/{ocorrencia.Id}?modo=todas", Edicao(conta, "Internet", 100m, vencimento, incluirTags: false))).DeveSerSucesso();
         Assert.Equal(["casa"], Assert.Single(await api.FixosNoBancoAsync(loja.Id)).Tags);                        // ausente: não mexe
 
-        (await loja.Painel.Put($"{Rota}/lancamentos/{ocorrencia.Id}?modo=todas", Edicao(conta, "Internet", 100m, vencimento, ["Trabalho"]))).DeveSerSucesso();
+        (await loja.Painel.Put($"{Rota}/lancamentos/{(await Ocorrencia()).Id}?modo=todas", Edicao(conta, "Internet", 100m, vencimento, ["Trabalho"]))).DeveSerSucesso();
 
         Assert.Equal(["trabalho"], Assert.Single(await api.FixosNoBancoAsync(loja.Id)).Tags);
         var todas = (await api.LancamentosDaLojaNoBancoAsync(loja.Id)).Where(l => l.LancamentoFixoId == fixo.Id).ToList();
         Assert.NotEmpty(todas);
         Assert.All(todas, o => Assert.Equal(["trabalho"], o.Tags));
 
-        (await loja.Painel.Put($"{Rota}/lancamentos/{todas[0].Id}?modo=futuras", Edicao(conta, "Internet", 100m, todas[0].Vencimento.ToString("yyyy-MM-dd"), []))).DeveSerSucesso();
+        var primeira = todas.OrderBy(l => l.Vencimento).First();
+        (await loja.Painel.Put($"{Rota}/lancamentos/{primeira.Id}?modo=futuras", Edicao(conta, "Internet", 100m, primeira.Vencimento.ToString("yyyy-MM-dd"), []))).DeveSerSucesso();
         Assert.Empty(Assert.Single(await api.FixosNoBancoAsync(loja.Id)).Tags);                                  // []: limpa o fixo e as pendentes
         Assert.All((await api.LancamentosDaLojaNoBancoAsync(loja.Id)).Where(l => l.LancamentoFixoId == fixo.Id && l.Status == "pendente"), o => Assert.Empty(o.Tags));
     }

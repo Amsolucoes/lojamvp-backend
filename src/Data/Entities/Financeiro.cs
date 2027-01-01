@@ -195,6 +195,10 @@ public class CartaoCredito
     [MaxLength(20)]
     public string? Bandeira { get; set; }
 
+    // Cor do cartão no app, em hex "#RRGGBB" (minúsculas); nula = automática
+    [MaxLength(9)]
+    public string? Cor { get; set; }
+
     public bool Ativo { get; set; } = true;
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 }

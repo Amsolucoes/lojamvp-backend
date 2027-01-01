@@ -13,6 +13,10 @@ public class AtualizarCartaoCommandHandler(ICartoesRepository repositorio) : ICo
         var cartao = await repositorio.ObterCartaoAsync(id, lojaId);
         if (cartao is null) return Resultado.NaoEncontrado();
 
+        // Cor: ausente mantém a atual (front antigo); null ou vazio limpa; inválida = 400 sem mudar nada
+        var (corInformada, cor, erroCor) = CartoesApoio.InterpretarCor(req.Cor);
+        if (erroCor != null) return Resultado.Invalido(erroCor);
+
         cartao.Nome = req.Nome.Trim();
         cartao.Limite = req.Limite;
         cartao.DiaFechamento = req.DiaFechamento;
@@ -20,6 +24,7 @@ public class AtualizarCartaoCommandHandler(ICartoesRepository repositorio) : ICo
         cartao.ContaBancariaId = req.ContaBancariaId;
         cartao.TaxaJurosMensal = req.TaxaJurosMensal;
         cartao.Bandeira = CartaoRegras.NormalizarBandeira(req.Bandeira);
+        if (corInformada) cartao.Cor = cor;
         await repositorio.SalvarAsync();
         return Resultado.Ok(new { cartao.Id });
     }
