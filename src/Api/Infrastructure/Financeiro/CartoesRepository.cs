@@ -10,7 +10,7 @@ public class CartoesRepository(AppDbContext db) : ICartoesRepository
 {
     public Task<List<CartaoDto>> ListarCartoesAsync(Guid lojaId) =>
         db.CartoesCredito.Where(c => c.LojaId == lojaId)
-            .Select(c => new CartaoDto(c.Id, c.Nome, c.Limite, c.DiaFechamento, c.DiaVencimento, c.ContaBancariaId, c.Ativo, c.TaxaJurosMensal, c.Bandeira))
+            .Select(c => new CartaoDto(c.Id, c.Nome, c.Limite, c.DiaFechamento, c.DiaVencimento, c.ContaBancariaId, c.Ativo, c.TaxaJurosMensal, c.Bandeira, c.Cor))
             .ToListAsync();
 
     public Task<List<CartaoFixoDto>> ListarFixosDoCartaoAsync(Guid cartaoId, Guid lojaId) =>

@@ -90,10 +90,12 @@ public class VendasGestaoApiTests(ApiFixture api)
         var daOutra = await api.ProdutoAsync(outra.Id, "Camisa Polo", estoque: 10m);
 
         var v1 = await loja.VenderAsync([CenariosVendas.ItemProduto(camisa, 1, 80m)]);
-        var v2 = await loja.VenderAsync([CenariosVendas.ItemProduto(bone, 1, 30m)], data: DateTime.UtcNow.Date.AddDays(-2));
+        var v2 = await loja.VenderAsync([CenariosVendas.ItemProduto(bone, 1, 30m)]);
         var v3 = await loja.VenderAsync([CenariosVendas.ItemProduto(camisa, 1, 80m)]);   // não excluída
         var vOutra = await outra.VenderAsync([CenariosVendas.ItemProduto(daOutra, 1, 80m)]);
         foreach (var id in new[] { v1, v2 }) (await loja.Painel.Delete($"/api/vendas/{id}")).DeveSerSucesso();
+        // Só se exclui venda do mês atual, então a venda "de 2 dias atrás" é recuada depois de excluída (nos dias 1 e 2 do mês não haveria como vendê-la no mês)
+        await api.NoBancoAsync(db => db.Vendas.IgnoreQueryFilters().Where(x => x.Id == v2).ExecuteUpdateAsync(s => s.SetProperty(x => x.CriadaEm, DateTime.UtcNow.Date.AddDays(-2).AddHours(12))));
         (await outra.Painel.Delete($"/api/vendas/{vOutra}")).DeveSerSucesso();
 
         async Task<List<JsonElement>> Lista(string q = "")

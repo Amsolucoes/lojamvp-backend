@@ -62,4 +62,21 @@ public class CartaoRegrasTests
     [InlineData(2032, 12, 20, 2033, 1, 15)]  // virada de ano
     public void Fatura_da_compra_e_a_do_mes_ou_a_do_mes_seguinte_se_passou_do_fechamento(int ac, int mc, int dc, int av, int mv, int dv) =>
         Assert.Equal(new DateTime(av, mv, dv, 12, 0, 0, DateTimeKind.Utc), CartaoRegras.VencimentoDaFaturaDaCompra(10, 15, new DateTime(ac, mc, dc, 12, 0, 0, DateTimeKind.Utc)));
+
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("", null, null)]
+    [InlineData("   ", null, null)]
+    [InlineData("#1e88e5", "#1e88e5", null)]
+    [InlineData("#1E88E5", "#1e88e5", null)]
+    [InlineData("  #AbCdEf ", "#abcdef", null)]
+    [InlineData("#000000", "#000000", null)]
+    [InlineData("#12345", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]
+    [InlineData("#1234567", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]
+    [InlineData("#GGGGGG", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]
+    [InlineData("1e88e5", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]
+    [InlineData("azul", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]
+    [InlineData("#1e88e5\n", "#1e88e5", null)]
+    public void Cor_do_cartao_e_vazia_ou_hex_rrggbb_em_minusculas(string? entrada, string? cor, string? erro) =>
+        Assert.Equal((erro, cor), CartaoRegras.NormalizarCor(entrada));
 }

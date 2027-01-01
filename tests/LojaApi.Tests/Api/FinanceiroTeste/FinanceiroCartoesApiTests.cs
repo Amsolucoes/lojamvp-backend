@@ -68,7 +68,7 @@ public class FinanceiroCartoesApiTests(ApiFixture api)
         var lista = (await loja.Painel.Get($"{Rota}/cartoes")).Json.EnumerateArray().ToList();
 
         Assert.Equal([cartao], lista.Select(x => x.GetProperty("id").GetGuid()));
-        Assert.Equal(["id", "nome", "limite", "diaFechamento", "diaVencimento", "contaBancariaId", "ativo", "taxaJurosMensal", "bandeira"], lista[0].EnumerateObject().Select(x => x.Name));
+        Assert.Equal(["id", "nome", "limite", "diaFechamento", "diaVencimento", "contaBancariaId", "ativo", "taxaJurosMensal", "bandeira", "cor"], lista[0].EnumerateObject().Select(x => x.Name));
         Assert.Equal(("Cartão Teste", 1000m, 10, 15, conta, true), (lista[0].GetProperty("nome").GetString()!, lista[0].GetProperty("limite").GetDecimal(),
             lista[0].GetProperty("diaFechamento").GetInt32(), lista[0].GetProperty("diaVencimento").GetInt32(), lista[0].GetProperty("contaBancariaId").GetGuid(), lista[0].GetProperty("ativo").GetBoolean()));
 

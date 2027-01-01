@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace LojaApi.Domain.Financeiro;
 
 // Regras puras dos cartões de crédito (sem banco): bandeira, dia do fixo, parcelas e o ciclo de cada fatura.
@@ -14,6 +16,17 @@ public static class CartaoRegras
     {
         var b = valor?.Trim().ToLowerInvariant();
         return b is not null && BandeirasValidas.Contains(b) ? b : null;
+    }
+
+    private static readonly Regex CorHex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant);
+    public const string MensagemDeCorInvalida = "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).";
+
+    // Cor do cartão: vazia = automática (nula); senão "#RRGGBB", guardada em minúsculas
+    public static (string? Erro, string? Cor) NormalizarCor(string? valor)
+    {
+        var cor = valor?.Trim();
+        if (string.IsNullOrEmpty(cor)) return (null, null);
+        return CorHex.IsMatch(cor) ? (null, cor.ToLowerInvariant()) : (MensagemDeCorInvalida, null);
     }
 
     // Dia da compra do fixo do cartão: de 1 a 28 (para existir em todo mês); fora disso vale 1
