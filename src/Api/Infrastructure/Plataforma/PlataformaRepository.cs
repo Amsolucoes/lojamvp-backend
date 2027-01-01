@@ -16,6 +16,20 @@ public class PlataformaRepository(AppDbContext db) : IPlataformaRepository
 
     public async Task<Usuario?> ObterUsuarioAsync(Guid id) => await db.Usuarios.FindAsync(id);
 
+    public void Adicionar(ConfirmacaoEmail confirmacao) => db.ConfirmacoesEmail.Add(confirmacao);
+
+    public Task<ConfirmacaoEmail?> ObterConfirmacaoPorHashAsync(string tokenHash) =>
+        db.ConfirmacoesEmail.Include(c => c.Usuario).FirstOrDefaultAsync(c => c.TokenHash == tokenHash);
+
+    public Task<List<ConfirmacaoEmail>> ListarConfirmacoesPendentesAsync(Guid usuarioId) =>
+        db.ConfirmacoesEmail.Where(c => c.UsuarioId == usuarioId && c.UsadoEm == null && c.InvalidadoEm == null).ToListAsync();
+
+    public Task<int> ContarConfirmacoesDoUsuarioDesdeAsync(Guid usuarioId, DateTime desde) =>
+        db.ConfirmacoesEmail.CountAsync(c => c.UsuarioId == usuarioId && c.CriadoEm >= desde);
+
+    public Task<int> ContarConfirmacoesDoIpDesdeAsync(string ip, DateTime desde) =>
+        db.ConfirmacoesEmail.CountAsync(c => c.Ip == ip && c.CriadoEm >= desde);
+
     public Task<bool> EmailDeUsuarioExisteAsync(string email, Guid? ignorarUsuarioId) =>
         db.Usuarios.AnyAsync(u => u.Email.ToLower() == email.ToLower() && (ignorarUsuarioId == null || u.Id != ignorarUsuarioId));
 

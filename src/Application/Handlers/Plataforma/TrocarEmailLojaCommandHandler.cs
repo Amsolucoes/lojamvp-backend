@@ -3,7 +3,7 @@ using LojaApi.Shared.Application;
 namespace LojaApi.Application.Plataforma;
 
 // Troca o e-mail de login do admin da loja e/ou o e-mail de contato da loja (confere duplicidade de cada um).
-public class TrocarEmailLojaCommandHandler(IPlataformaRepository plataforma, IAdminRepository admin) : ICommandHandler<TrocarEmailLojaCommand>
+public class TrocarEmailLojaCommandHandler(IPlataformaRepository plataforma, IAdminRepository admin, EmissorDeConfirmacaoDeEmail confirmacao) : ICommandHandler<TrocarEmailLojaCommand>
 {
     public async Task<Resultado<object>> HandleAsync(TrocarEmailLojaCommand command)
     {
@@ -32,14 +32,21 @@ public class TrocarEmailLojaCommandHandler(IPlataformaRepository plataforma, IAd
         if (req.TrocarLoja && await plataforma.EmailDeLojaExisteAsync(novoEmail, id))
             return Resultado.Conflito("Este e-mail já está em uso por outra loja.");
 
-        if (req.TrocarLogin && vinculo?.Usuario is not null)
-            vinculo.Usuario.Email = novoEmail;
+        var loginTrocado = req.TrocarLogin && vinculo?.Usuario is not null;
+        if (loginTrocado)
+        {
+            // O novo e-mail de login volta a exigir confirmação
+            vinculo!.Usuario!.Email = novoEmail;
+            vinculo.Usuario.EmailConfirmadoEm = null;
+        }
 
         if (req.TrocarLoja)
             loja.Email = novoEmail;
 
         loja.AtualizadoEm = DateTime.UtcNow;
         await plataforma.SalvarAsync();
+
+        if (loginTrocado) await confirmacao.EmitirAsync(vinculo!.Usuario!, null);
 
         return Resultado.Ok(new MensagemDto("E-mail atualizado com sucesso."));
     }

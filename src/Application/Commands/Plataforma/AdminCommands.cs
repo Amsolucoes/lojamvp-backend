@@ -3,6 +3,7 @@ namespace LojaApi.Application.Plataforma;
 // Comandos do painel do superadmin e da cobrança da mensalidade (cada um tem o seu handler em Application/Handlers/Plataforma).
 
 // Painel do superadmin
+public record ConfirmarEmailDoUsuarioCommand(Guid UsuarioId);
 public record CriarLojaAdminCommand(CriarLojaRequest Req);
 public record AtualizarLojaAdminCommand(Guid Id, AtualizarLojaRequest Req);
 public record AlterarStatusLojaCommand(Guid Id, AlterarStatusLojaRequest Req);

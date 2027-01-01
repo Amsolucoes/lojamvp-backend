@@ -128,7 +128,7 @@ public class AuthApiTests(ApiFixture api)
     }
 
     [FatoIntegracao]
-    public async Task Signup_sem_perfil_cria_loja_em_trial_admin_vinculo_e_primeira_fatura_e_ja_devolve_o_login()
+    public async Task Signup_sem_perfil_cria_loja_em_trial_admin_vinculo_e_primeira_fatura_e_pede_a_confirmacao_do_email()
     {
         var loja = await NovaAsync();
         var sufixo = Guid.NewGuid().ToString("N")[..10];
@@ -139,8 +139,8 @@ public class AuthApiTests(ApiFixture api)
         var r = await loja.Site.Post("/api/auth/signup", Signup(nome, email, responsavel: "Joana Lima"));
 
         Assert.Equal(200, r.Codigo);
-        Assert.Equal(["token", "nome", "email", "role"], r.Json.EnumerateObject().Select(x => x.Name));
-        Assert.Equal(("Joana Lima", email, "admin"), (r.Json.GetProperty("nome").GetString()!, r.Json.GetProperty("email").GetString()!, r.Json.GetProperty("role").GetString()!));
+        Assert.Equal(["emailConfirmacaoEnviado", "email"], r.Json.EnumerateObject().Select(x => x.Name));   // sem token: a conta nasce com o e-mail por confirmar
+        Assert.Equal((true, email), (r.Json.GetProperty("emailConfirmacaoEnviado").GetBoolean(), r.Json.GetProperty("email").GetString()!));
 
         var l = await api.NoBancoAsync(db => db.Lojas.AsNoTracking().FirstAsync(x => x.Nome == nome));
         var promocional = totalAntes < 10;
@@ -152,21 +152,18 @@ public class AuthApiTests(ApiFixture api)
         Assert.Equal("", l.ModulosAtivos ?? "");
 
         var usuario = await api.NoBancoAsync(db => db.Usuarios.AsNoTracking().FirstAsync(u => u.Email == email));
-        Assert.Equal(("admin", true), (usuario.Role, BCrypt.Net.BCrypt.Verify("123456", usuario.SenhaHash)));
+        Assert.Equal(("admin", true, null), (usuario.Role, BCrypt.Net.BCrypt.Verify("123456", usuario.SenhaHash), usuario.EmailConfirmadoEm));
         var vinculo = await api.NoBancoAsync(db => db.UsuariosLoja.AsNoTracking().SingleAsync(ul => ul.UsuarioId == usuario.Id));
         Assert.Equal((l.Id, "admin"), (vinculo.LojaId, vinculo.Role));
         var fatura = await api.NoBancoAsync(db => db.Pagamentos.AsNoTracking().SingleAsync(p => p.LojaId == l.Id));
         Assert.Equal(("pendente", l.MensalidadeValor, l.TrialAte), (fatura.Status, fatura.Valor, fatura.Vencimento));
         Assert.Empty(await api.NoBancoAsync(db => db.CategoriasLoja.Where(c => c.LojaId == l.Id).ToListAsync()));
 
-        var http = api.Fabrica.CreateClient();
-        http.DefaultRequestHeaders.Authorization = new("Bearer", r.Json.GetProperty("token").GetString());
-        Assert.Equal(200, (await new ClienteApi(http).Get("/api/cliente/dashboard")).Codigo);                          // o token já vale
-
         var emails = EmailsDa(nome, email);
-        Assert.Equal(2, emails.Count);
+        Assert.Equal(3, emails.Count);
         Assert.Contains(emails, m => m.Subject == $"🎉 Novo cadastro: {nome}");
         Assert.Contains(emails, m => m.Subject == "Bem-vindo(a) ao AldevSoftware, Joana!" && m.To.Any(t => t.Email == email));
+        Assert.Contains(emails, m => m.Subject == "Confirme seu e-mail — AldevSoftware" && m.To.Any(t => t.Email == email));
     }
 
     [FatoIntegracao]

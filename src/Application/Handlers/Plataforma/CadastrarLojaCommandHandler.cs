@@ -6,8 +6,9 @@ using Microsoft.Extensions.Logging;
 namespace LojaApi.Application.Plataforma;
 
 // Cadastro público (signup): cria a loja em trial de 7 dias, o usuário admin, o vínculo e a primeira fatura; aplica o perfil escolhido
-// (categorias, serviços, tipo de plano e módulos), manda os e-mails de novo cadastro e já devolve o login.
-public class CadastrarLojaCommandHandler(IPlataformaRepository repositorio, IGeradorDeToken geradorDeToken, INotificadorDeCadastro notificador,
+// (categorias, serviços, tipo de plano e módulos) e manda os e-mails de novo cadastro (aviso interno e boas-vindas).
+// A conta nasce com o e-mail NÃO confirmado: manda o link de confirmação e não devolve token (só depois de confirmar a pessoa entra).
+public class CadastrarLojaCommandHandler(IPlataformaRepository repositorio, INotificadorDeCadastro notificador, EmissorDeConfirmacaoDeEmail confirmacao,
     ILogger<CadastrarLojaCommandHandler> logger) : ICommandHandler<CadastrarLojaCommand>
 {
     public async Task<Resultado<object>> HandleAsync(CadastrarLojaCommand command)
@@ -122,6 +123,9 @@ public class CadastrarLojaCommandHandler(IPlataformaRepository repositorio, IGer
             logger.LogError(ex, "Erro ao preparar e-mails de novo cadastro.");
         }
 
-        return Resultado.Ok(new LoginResponse(geradorDeToken.Gerar(usuario), usuario.Nome, usuario.Email, usuario.Role));
+        // Link de confirmação do e-mail (falha no envio fica em log e a pessoa pede o reenvio)
+        var enviado = await confirmacao.EmitirAsync(usuario, command.Ip);
+
+        return Resultado.Ok(new CadastroPendenteResponse(enviado, usuario.Email));
     }
 }

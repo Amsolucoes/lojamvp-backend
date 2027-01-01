@@ -15,6 +15,13 @@ public interface IPlataformaRepository
     void Adicionar(Usuario usuario);
     void Adicionar(UsuarioLoja vinculo);
 
+    // ── Confirmação de e-mail ──
+    void Adicionar(ConfirmacaoEmail confirmacao);
+    Task<ConfirmacaoEmail?> ObterConfirmacaoPorHashAsync(string tokenHash);                       // com o usuário
+    Task<List<ConfirmacaoEmail>> ListarConfirmacoesPendentesAsync(Guid usuarioId);                // não usadas nem invalidadas
+    Task<int> ContarConfirmacoesDoUsuarioDesdeAsync(Guid usuarioId, DateTime desde);
+    Task<int> ContarConfirmacoesDoIpDesdeAsync(string ip, DateTime desde);
+
     // ── Lojas ──
     Task<Loja?> ObterLojaAsync(Guid id);
     Task<Loja?> ObterMinhaLojaComPagamentosAsync(Guid usuarioId);                                  // a loja do vínculo ativo, com as faturas

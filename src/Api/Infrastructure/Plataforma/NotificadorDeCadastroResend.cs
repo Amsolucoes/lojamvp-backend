@@ -5,8 +5,13 @@ namespace LojaApi.Infrastructure.Plataforma;
 
 // E-mails de novo cadastro pelo Resend: aviso interno para a equipe e boas-vindas para o cliente.
 // Falha ao enviar é registrada em log e não derruba o cadastro.
-public class NotificadorDeCadastroResend(Resend.IResend resend, ILogger<NotificadorDeCadastroResend> logger) : INotificadorDeCadastro
+public class NotificadorDeCadastroResend(Resend.IResend resend, IConfiguration configuracao, ILogger<NotificadorDeCadastroResend> logger) : INotificadorDeCadastro
 {
+    private const string EmailPadraoDoAvisoInterno = "andre.ivarras@gmail.com";
+
+    // Quem recebe o aviso de novo cadastro: Cadastro:EmailAvisoInterno; sem config, o endereço de sempre
+    public static string EmailDoAvisoInterno(string? configurado) => string.IsNullOrWhiteSpace(configurado) ? EmailPadraoDoAvisoInterno : configurado.Trim();
+
     public Task NotificarAsync(Loja loja, Usuario usuario, PerfilLoja? perfil) =>
         Task.WhenAll(EnviarAvisoNovoCadastroAsync(loja, usuario, perfil), EnviarBoasVindasAsync(loja, usuario, perfil));
 
@@ -46,6 +51,7 @@ public class NotificadorDeCadastroResend(Resend.IResend resend, ILogger<Notifica
                         {Linha("Mensalidade", mensalidade)}
                         {Linha("Responsável", H(usuario.Nome))}
                         {Linha("E-mail", H(loja.Email))}
+                        {Linha("E-mail confirmado", "ainda não")}
                         {Linha("Telefone", H(string.IsNullOrWhiteSpace(loja.Telefone) ? "—" : loja.Telefone))}
                         {Linha("CNPJ/CPF", H(documento))}
                         {Linha("Trial até", trialAte, true)}
@@ -58,13 +64,31 @@ public class NotificadorDeCadastroResend(Resend.IResend resend, ILogger<Notifica
                 Subject = $"🎉 Novo cadastro: {loja.Nome}",
                 HtmlBody = html,
             };
-            msg.To.Add("andre.ivarras@gmail.com");
+            msg.To.Add(EmailDoAvisoInterno(configuracao["Cadastro:EmailAvisoInterno"]));
             await resend.EmailSendAsync(msg);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Erro ao enviar aviso de novo cadastro.");
         }
+    }
+
+    public async Task NotificarEmailConfirmadoAsync(string nomeDaLoja, Usuario usuario)
+    {
+        var html = $@"
+            <div style='font-family:sans-serif;max-width:480px;margin:0 auto'>
+                <h2 style='color:#c38228'>✅ E-mail confirmado</h2>
+                <p><strong>{H(nomeDaLoja)}</strong><br/>{H(usuario.Email)}</p>
+            </div>";
+
+        var msg = new Resend.EmailMessage
+        {
+            From = "AldevSoftware <financeiro@aldevsoftware.com.br>",
+            Subject = $"E-mail confirmado: {nomeDaLoja}",
+            HtmlBody = html,
+        };
+        msg.To.Add(EmailDoAvisoInterno(configuracao["Cadastro:EmailAvisoInterno"]));
+        await resend.EmailSendAsync(msg);
     }
 
     private async Task EnviarBoasVindasAsync(Loja loja, Usuario usuario, PerfilLoja? perfil)

@@ -17,7 +17,7 @@ public static class ResultadoExtensions
         TipoResultado.NaoAutorizado => resultado.Mensagem is null
             ? controller.Unauthorized()
             : controller.Unauthorized(new { erro = resultado.Mensagem }),
-        TipoResultado.Proibido => controller.StatusCode(403, new { erro = resultado.Mensagem }),
+        TipoResultado.Proibido => controller.StatusCode(403, resultado.Corpo ?? new { erro = resultado.Mensagem }),
         TipoResultado.Indisponivel => controller.StatusCode(503, new { erro = resultado.Mensagem }),
         _ => controller.StatusCode(500, new { erro = resultado.Mensagem }),
     };

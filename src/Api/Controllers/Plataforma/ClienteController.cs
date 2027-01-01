@@ -31,7 +31,7 @@ public class ClienteController : ControllerBase
     // Cliente troca o próprio e-mail de login
     [HttpPatch("email")]
     public async Task<IActionResult> TrocarMeuEmail([FromBody] TrocarMeuEmailRequest req, [FromServices] ICommandHandler<TrocarMeuEmailCommand> handler) =>
-        (await handler.HandleAsync(new(UsuarioId, req))).ParaResposta(this);
+        (await handler.HandleAsync(new(UsuarioId, req, Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim() is { Length: > 0 } encaminhado ? encaminhado : HttpContext.Connection.RemoteIpAddress?.ToString()))).ParaResposta(this);
 
     [HttpGet("faturas")]
     public async Task<IActionResult> Faturas([FromServices] IQueryHandler<ListarFaturasClienteQuery> handler) =>

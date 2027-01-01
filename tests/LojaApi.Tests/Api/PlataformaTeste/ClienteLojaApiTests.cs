@@ -128,8 +128,10 @@ public class ClienteLojaApiTests(ApiFixture api)
         Assert.Equal((409, "Este e-mail já está em uso."), await Erro(loja.Painel.Patch("/api/cliente/email", new { novoEmail = emailOutra.ToUpper(), senhaAtual = "123456" })));
 
         var ok = await loja.Painel.Patch("/api/cliente/email", new { novoEmail = $"  {emailNovo.ToUpper()} ", senhaAtual = "123456" });
-        Assert.Equal("E-mail atualizado. Use o novo e-mail no próximo login.", ok.Json.GetProperty("mensagem").GetString());
+        Assert.Equal("E-mail atualizado. Enviamos um link de confirmação para o novo e-mail: confirme para entrar no próximo login.", ok.Json.GetProperty("mensagem").GetString());
         Assert.Equal(emailNovo, await api.NoBancoAsync(db => db.Usuarios.Where(u => u.Email == emailNovo).Select(u => u.Email).SingleAsync()));      // gravado minúsculo e sem espaços
+        Assert.Equal(403, (await loja.Site.Post("/api/auth/login", new { email = emailNovo, senha = "123456" })).Codigo);                           // o novo e-mail precisa ser confirmado
+        await api.NoBancoAsync(db => db.Usuarios.Where(u => u.Email == emailNovo).ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmadoEm, DateTime.UtcNow)));
         Assert.Equal(200, (await loja.Site.Post("/api/auth/login", new { email = emailNovo, senha = "123456" })).Codigo);
     }
 

@@ -1805,6 +1805,60 @@ namespace LojaApi.src.Data.Migrations
                     b.ToTable("comunicados_enviados");
                 });
 
+            modelBuilder.Entity("LojaApi.Models.ConfirmacaoEmail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<DateTime?>("InvalidadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invalidado_em");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTime?>("UsadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("usado_em");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_confirmacoes_email");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_confirmacoes_email_token_hash");
+
+                    b.HasIndex("Ip", "CriadoEm")
+                        .HasDatabaseName("i_x_confirmacoes_email_ip_criado_em");
+
+                    b.HasIndex("UsuarioId", "CriadoEm")
+                        .HasDatabaseName("i_x_confirmacoes_email_usuario_id_criado_em");
+
+                    b.ToTable("confirmacoes_email");
+                });
+
             modelBuilder.Entity("LojaApi.Models.ConsumoPlano", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4306,6 +4360,10 @@ namespace LojaApi.src.Data.Migrations
                         .HasColumnType("character varying(150)")
                         .HasColumnName("email");
 
+                    b.Property<DateTime?>("EmailConfirmadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_confirmado_em");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -4343,6 +4401,7 @@ namespace LojaApi.src.Data.Migrations
                             Ativo = true,
                             CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 302, DateTimeKind.Utc).AddTicks(5050),
                             Email = "admin@loja.com",
+                            EmailConfirmadoEm = new DateTime(2027, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Nome = "Administrador",
                             Role = "admin",
                             SenhaHash = "$2a$11$gk3V29ynlDKolOSCJnVzyeLQB9RCxH6aJ5E107n9Tsp13of.HQfPi"
@@ -4353,6 +4412,7 @@ namespace LojaApi.src.Data.Migrations
                             Ativo = true,
                             CriadoEm = new DateTime(2026, 12, 17, 20, 21, 7, 303, DateTimeKind.Utc).AddTicks(5483),
                             Email = "superadmin@suaempresa.com",
+                            EmailConfirmadoEm = new DateTime(2027, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Nome = "Super Admin",
                             Role = "superadmin",
                             SenhaHash = "$2a$11$pJv1QqzqQHz4rG17gLCUoORPXG8/9fS3mtJpTuULzEYV/qc7heetu"
@@ -6863,6 +6923,18 @@ namespace LojaApi.src.Data.Migrations
                         .HasConstraintName("f_k_clientes__lojas_loja_id");
 
                     b.Navigation("Loja");
+                });
+
+            modelBuilder.Entity("LojaApi.Models.ConfirmacaoEmail", b =>
+                {
+                    b.HasOne("LojaApi.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_confirmacoes_email__usuarios_usuario_id");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("LojaApi.Models.ConsumoPlano", b =>

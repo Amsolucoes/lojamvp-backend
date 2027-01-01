@@ -129,7 +129,12 @@ public sealed class ApiFixture : IAsyncLifetime
             telefone = "67999990000",
         });
         cadastro.EnsureSuccessStatusCode();
-        var token = (await cadastro.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("token").GetString()!;
+
+        // O cadastro nasce com o e-mail por confirmar e não devolve token: confirma direto no banco e entra pelo login
+        await NoBancoAsync(db => db.Usuarios.Where(u => u.Email == email).ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmadoEm, DateTime.UtcNow)));
+        var login = await anonimo.PostAsJsonAsync("/api/auth/login", new { email, senha = "123456" });
+        login.EnsureSuccessStatusCode();
+        var token = (await login.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("token").GetString()!;
 
         var slug = $"t-{sufixo}";
         var lojaId = await NoBancoAsync(async db =>
