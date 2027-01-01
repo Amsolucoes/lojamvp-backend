@@ -7,4 +7,7 @@ namespace LojaApi.Application.Plataforma;
 public interface INotificadorDeCadastro
 {
     Task NotificarAsync(Loja loja, Usuario usuario, PerfilLoja? perfil);
+
+    // Aviso curto para a equipe quando a pessoa confirma o e-mail (sem link nem token)
+    Task NotificarEmailConfirmadoAsync(string nomeDaLoja, Usuario usuario);
 }

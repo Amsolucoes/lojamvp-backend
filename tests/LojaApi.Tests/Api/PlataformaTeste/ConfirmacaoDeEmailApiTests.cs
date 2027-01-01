@@ -116,6 +116,98 @@ public class ConfirmacaoDeEmailApiTests(ApiFixture api)
         Assert.Contains(emails, m => m.Subject!.StartsWith("🎉 Novo cadastro: Loja Avisos"));
     }
 
+    // ── Aviso interno (cópia para a equipe) ──────────────────────────────────
+
+    private const string EmailDoAviso = "andre.ivarras@gmail.com";   // padrão de Cadastro:EmailAvisoInterno
+
+    private List<Resend.EmailMessage> Avisos(string assuntoContem) => api.Resend.ReceivedCalls()
+        .Where(c => c.GetMethodInfo().Name == nameof(Resend.IResend.EmailSendAsync))
+        .Select(c => c.GetArguments()[0]).OfType<Resend.EmailMessage>()
+        .Where(m => (m.Subject ?? "").Contains(assuntoContem) && m.To.Any(t => t.Email == EmailDoAviso)).ToList();
+
+    [FatoIntegracao]
+    public async Task Aviso_interno_sai_no_cadastro_mesmo_antes_de_confirmar_sem_link_nem_token_e_diz_que_nao_confirmou()
+    {
+        var email = NovoEmail();
+        var corpo = Signup(email, "Loja Aviso");
+        var nomeLoja = (string)corpo.GetType().GetProperty("nomeLoja")!.GetValue(corpo)!;
+
+        (await Anonimo(api).Post("/api/auth/signup", corpo)).DeveSerSucesso();
+
+        var aviso = Assert.Single(Avisos($"Novo cadastro: {nomeLoja}"));
+        Assert.Contains("E-mail confirmado", aviso.HtmlBody);
+        Assert.Contains("ainda não", aviso.HtmlBody);
+        var token = TokenDe(Confirmacoes(email).Single());
+        Assert.DoesNotContain(token, aviso.HtmlBody);
+        Assert.DoesNotContain("confirmar-email", aviso.HtmlBody);
+        Assert.DoesNotContain("token", aviso.HtmlBody!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [FatoIntegracao]
+    public async Task Email_de_confirmacao_vai_so_para_a_pessoa_sem_copia_nem_copia_oculta()
+    {
+        var email = NovoEmail();
+        await CadastrarAsync(email);
+
+        var confirmacao = Assert.Single(Confirmacoes(email));
+
+        Assert.Equal([email], confirmacao.To.Select(t => t.Email));
+        Assert.True(confirmacao.Cc is null || confirmacao.Cc.Count == 0);
+        Assert.True(confirmacao.Bcc is null || confirmacao.Bcc.Count == 0);
+        Assert.Empty(Avisos("Confirme seu e-mail"));   // nada do e-mail com o link vai para a equipe
+    }
+
+    [FatoIntegracao]
+    public async Task Ao_confirmar_sai_um_segundo_aviso_curto_sem_link_nem_token()
+    {
+        var email = NovoEmail();
+        var corpo = Signup(email, "Loja Confirmou");
+        var nomeLoja = (string)corpo.GetType().GetProperty("nomeLoja")!.GetValue(corpo)!;
+        (await Anonimo(api).Post("/api/auth/signup", corpo)).DeveSerSucesso();
+        var token = TokenDe(Confirmacoes(email).Single());
+        Assert.Empty(Avisos($"E-mail confirmado: {nomeLoja}"));   // antes de confirmar não há
+
+        (await Anonimo(api).Post("/api/auth/confirmar-email", new { token })).DeveSerSucesso();
+
+        var aviso = Assert.Single(Avisos($"E-mail confirmado: {nomeLoja}"));
+        Assert.Contains(email, aviso.Subject + aviso.HtmlBody);
+        Assert.DoesNotContain(token, aviso.HtmlBody);
+        Assert.DoesNotContain("confirmar-email", aviso.HtmlBody);
+    }
+
+    [FatoIntegracao]
+    public async Task Confirmar_com_token_invalido_nao_manda_aviso()
+    {
+        var antes = Avisos("E-mail confirmado:").Count;
+
+        await Anonimo(api).Post("/api/auth/confirmar-email", new { token = ConfirmacaoDeEmailRegras.NovoToken() });
+
+        Assert.Equal(antes, Avisos("E-mail confirmado:").Count);
+    }
+
+    [FatoIntegracao]
+    public async Task Falha_ao_mandar_o_aviso_de_confirmado_nao_impede_a_confirmacao()
+    {
+        var email = NovoEmail();
+        var token = await CadastrarAsync(email);
+        api.Resend.EmailSendAsync(Arg.Is<Resend.EmailMessage>(m => (m.Subject ?? "").StartsWith("E-mail confirmado:") && (m.HtmlBody ?? "").Contains(email)))
+            .Returns<Task<Resend.ResendResponse<Guid>>>(_ => throw new InvalidOperationException("Resend fora do ar"));
+
+        var r = await Anonimo(api).Post("/api/auth/confirmar-email", new { token });
+
+        Assert.Equal(200, r.Codigo);
+        Assert.NotNull((await UsuarioAsync(email)).EmailConfirmadoEm);
+    }
+
+    [Theory]
+    [InlineData(null, "andre.ivarras@gmail.com")]
+    [InlineData("", "andre.ivarras@gmail.com")]
+    [InlineData("  ", "andre.ivarras@gmail.com")]
+    [InlineData("equipe@exemplo.com", "equipe@exemplo.com")]
+    [InlineData(" equipe@exemplo.com ", "equipe@exemplo.com")]
+    public void Email_do_aviso_interno_vem_da_config_com_o_atual_como_padrao(string? configurado, string esperado) =>
+        Assert.Equal(esperado, NotificadorDeCadastroResend.EmailDoAvisoInterno(configurado));
+
     // ── Login ────────────────────────────────────────────────────────────────
 
     [FatoIntegracao]
