@@ -76,6 +76,7 @@ public class CartaoRegrasTests
     [InlineData("#GGGGGG", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]
     [InlineData("1e88e5", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]
     [InlineData("azul", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]
+    [InlineData("#１２３４５６", null, "Cor inválida. Use o formato #RRGGBB (ex.: #1e88e5).")]   // dígitos de largura total não valem
     [InlineData("#1e88e5\n", "#1e88e5", null)]
     public void Cor_do_cartao_e_vazia_ou_hex_rrggbb_em_minusculas(string? entrada, string? cor, string? erro) =>
         Assert.Equal((erro, cor), CartaoRegras.NormalizarCor(entrada));
