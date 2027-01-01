@@ -91,6 +91,11 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> AtualizarPlano(Guid id, [FromBody] AtualizarPlanoRequest req, [FromServices] ICommandHandler<AtualizarPlanoLojaCommand> handler) =>
         (await handler.HandleAsync(new(id, req))).ParaResposta(this);
 
+    // Marcar o e-mail de um usuário como confirmado (contas de teste, suporte)
+    [HttpPost("usuarios/{id:guid}/confirmar-email")]
+    public async Task<IActionResult> ConfirmarEmailDoUsuario(Guid id, [FromServices] ICommandHandler<ConfirmarEmailDoUsuarioCommand> handler) =>
+        (await handler.HandleAsync(new(id))).ParaResposta(this);
+
     // Trocar e-mail (login do usuário e/ou contato da loja)
     [HttpPatch("lojas/{id:guid}/email")]
     public async Task<IActionResult> TrocarEmail(Guid id, [FromBody] TrocarEmailRequest req, [FromServices] ICommandHandler<TrocarEmailLojaCommand> handler) =>

@@ -9,6 +9,8 @@ public static class PlataformaModule
         services.AddScoped<IPlataformaRepository, PlataformaRepository>();
         services.AddScoped<IGeradorDeToken, GeradorDeTokenAdaptador>();
         services.AddScoped<INotificadorDeCadastro, NotificadorDeCadastroResend>();
+        services.AddScoped<INotificadorDeConfirmacaoDeEmail, NotificadorDeConfirmacaoDeEmailResend>();
+        services.AddScoped<EmissorDeConfirmacaoDeEmail>();
         services.AddScoped<IServicoDePush, ServicoDePushAdaptador>();
         services.AddScoped<IAdminRepository, AdminRepository>();
         services.AddScoped<IGatewayDePagamentoPlataforma, GatewayDePagamentoPlataformaAdaptador>();

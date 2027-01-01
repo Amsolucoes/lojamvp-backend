@@ -27,6 +27,7 @@ public sealed class Resultado<T>
     public static Resultado<T> InvalidoComCorpo(string mensagem, object corpo) => new(TipoResultado.Invalido, default, mensagem, corpo);
     public static Resultado<T> NaoAutorizado(string? mensagem = null) => new(TipoResultado.NaoAutorizado, default, mensagem);
     public static Resultado<T> Proibido(string mensagem) => new(TipoResultado.Proibido, default, mensagem);
+    public static Resultado<T> ProibidoComCorpo(string mensagem, object corpo) => new(TipoResultado.Proibido, default, mensagem, corpo);
     public static Resultado<T> Indisponivel(string mensagem) => new(TipoResultado.Indisponivel, default, mensagem);
 }
 
@@ -41,5 +42,6 @@ public static class Resultado
     public static Resultado<object> InvalidoComCorpo(string mensagem, object corpo) => Resultado<object>.InvalidoComCorpo(mensagem, corpo);
     public static Resultado<object> NaoAutorizado(string? mensagem = null) => Resultado<object>.NaoAutorizado(mensagem);
     public static Resultado<object> Proibido(string mensagem) => Resultado<object>.Proibido(mensagem);
+    public static Resultado<object> ProibidoComCorpo(string mensagem, object corpo) => Resultado<object>.ProibidoComCorpo(mensagem, corpo);
     public static Resultado<object> Indisponivel(string mensagem) => Resultado<object>.Indisponivel(mensagem);
 }

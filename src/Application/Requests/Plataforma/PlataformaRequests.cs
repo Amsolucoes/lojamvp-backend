@@ -15,6 +15,10 @@ public record SignupRequest(
     List<string>? ModulosExtras = null
 );
 
+// Confirmação de e-mail: o token vem do link do e-mail; o reenvio só pede o e-mail
+public record ConfirmarEmailRequest(string Token);
+public record ReenviarConfirmacaoRequest(string Email);
+
 public record TrocarSenhaRequest(string SenhaAtual, string NovaSenha);
 public record TrocarMeuEmailRequest(string NovoEmail, string SenhaAtual);
 

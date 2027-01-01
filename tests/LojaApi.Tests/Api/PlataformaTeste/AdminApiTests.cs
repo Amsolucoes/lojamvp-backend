@@ -380,6 +380,8 @@ public class AdminApiTests(ApiFixture api)
         var ok = await super.Patch($"/api/admin/lojas/{id}/email", new { novoEmail = novo, trocarLogin = true, trocarLoja = true });
         Assert.Equal("E-mail atualizado com sucesso.", ok.Json.GetProperty("mensagem").GetString());
         Assert.Equal($"novo-{s}@teste.com", (await api.LojaNoBancoAsync(id)).Email);
+        Assert.Equal(403, (int)(await api.Fabrica.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = $"novo-{s}@teste.com", senha = "senha123" })).StatusCode);   // o novo e-mail de login precisa ser confirmado
+        await api.NoBancoAsync(db => db.Usuarios.Where(u => u.Email == $"novo-{s}@teste.com").ExecuteUpdateAsync(x => x.SetProperty(u => u.EmailConfirmadoEm, DateTime.UtcNow)));
         Assert.Equal(200, (int)(await api.Fabrica.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = $"novo-{s}@teste.com", senha = "senha123" })).StatusCode);
         Assert.Equal(401, (int)(await api.Fabrica.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = adminEmail, senha = "senha123" })).StatusCode);
     }

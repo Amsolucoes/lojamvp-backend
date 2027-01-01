@@ -45,6 +45,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<LancamentoFinanceiro> LancamentosFinanceiros => Set<LancamentoFinanceiro>();
     public DbSet<AjusteContaBancaria> AjustesContaBancaria => Set<AjusteContaBancaria>();
     public DbSet<AssinaturaPush> AssinaturasPush => Set<AssinaturaPush>();
+    public DbSet<ConfirmacaoEmail> ConfirmacoesEmail => Set<ConfirmacaoEmail>();
     public DbSet<PlanejamentoFinanceiro> PlanejamentosFinanceiros => Set<PlanejamentoFinanceiro>();
     public DbSet<PlanejamentoCategoria> PlanejamentoCategorias => Set<PlanejamentoCategoria>();
     public DbSet<MetaPlanejamento> MetasPlanejamento => Set<MetaPlanejamento>();
@@ -322,6 +323,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         mb.Entity<AssinaturaPush>()
             .HasIndex(a => a.Endpoint).IsUnique();
+
+        // Confirmação de e-mail: só o hash do token fica no banco; sai junto com o usuário
+        mb.Entity<ConfirmacaoEmail>()
+            .HasOne(c => c.Usuario).WithMany()
+            .HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+        mb.Entity<ConfirmacaoEmail>().HasIndex(c => c.TokenHash).IsUnique();
+        mb.Entity<ConfirmacaoEmail>().HasIndex(c => new { c.UsuarioId, c.CriadoEm });
+        mb.Entity<ConfirmacaoEmail>().HasIndex(c => new { c.Ip, c.CriadoEm });
 
         // Conciliação bancária (extrato OFX): a mesma movimentação nunca entra duas vezes na mesma conta da loja
         mb.Entity<ExtratoImportacao>()
@@ -647,6 +656,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             Role = "admin",
             Ativo = true,
             CriadoEm = DateTime.UtcNow,
+            EmailConfirmadoEm = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc),
         });
 
         mb.Entity<Usuario>().HasData(new Usuario
@@ -658,6 +668,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             Role = "superadmin",
             Ativo = true,
             CriadoEm = DateTime.UtcNow,
+            EmailConfirmadoEm = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc),
         });
 
         // ── Perfil: Loja personalizada (em branco) ────────────────────────

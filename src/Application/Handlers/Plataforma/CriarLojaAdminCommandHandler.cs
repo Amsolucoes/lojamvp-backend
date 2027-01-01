@@ -44,6 +44,7 @@ public class CriarLojaAdminCommandHandler(IPlataformaRepository plataforma, IAdm
             Email = req.AdminEmail,
             SenhaHash = BCrypt.Net.BCrypt.HashPassword(req.AdminSenha),
             Role = "admin",
+            EmailConfirmadoEm = DateTime.UtcNow,   // criado pelo painel do superadmin: não precisa confirmar
         };
         plataforma.Adicionar(usuario);
         plataforma.Adicionar(new UsuarioLoja { LojaId = loja.Id, UsuarioId = usuario.Id, Role = "admin" });

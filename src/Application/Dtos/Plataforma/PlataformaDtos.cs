@@ -3,6 +3,8 @@ namespace LojaApi.Application.Plataforma;
 // O que a Plataforma DEVOLVE (os nomes das propriedades viram o JSON da API)
 
 public record LoginResponse(string Token, string Nome, string Email, string Role);
+// Resposta do cadastro: a conta nasce sem confirmar, então não há token; EmailConfirmacaoEnviado = false quando o envio falhou (a pessoa pode pedir o reenvio)
+public record CadastroPendenteResponse(bool EmailConfirmacaoEnviado, string Email);
 public record SessaoDto(string? Id, string? Nome, string? Email, string? Role);
 public record HashDto(string Hash);
 public record MensagemDto(string Mensagem);

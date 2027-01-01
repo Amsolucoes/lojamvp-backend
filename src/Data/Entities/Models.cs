@@ -25,6 +25,9 @@ public class Usuario
     public bool Ativo { get; set; } = true;
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     public DateTime? UltimoLoginEm { get; set; }
+
+    // Quando o e-mail foi confirmado (UTC); nulo = ainda não confirmou e não entra. As contas anteriores à confirmação já saíram confirmadas da migration.
+    public DateTime? EmailConfirmadoEm { get; set; }
 }
 
 // ── Produto ───────────────────────────────────────────────────────
