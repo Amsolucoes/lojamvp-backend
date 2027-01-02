@@ -137,4 +137,19 @@ public class FaturaRegrasTests
     [InlineData("desfazer", 5, "O juros só pode ser informado ao pagar o total da fatura.")]
     public void Juros_do_pagamento_so_vale_no_total_e_dentro_do_limite(string modo, double juros, string? esperado) =>
         Assert.Equal(esperado, FaturaRegras.ValidarJurosDoPagamento(modo, (decimal)juros));
+
+    [Theory]
+    [InlineData(300, 159.04, 459.04)]
+    [InlineData(300, 0, 300)]
+    [InlineData(0, 100, 100)]
+    public void Total_da_fatura_soma_as_compras_e_as_parcelas_do_mes(double compras, double parcelas, double esperado) =>
+        Assert.Equal((decimal)esperado, FaturaRegras.TotalDaFatura((decimal)compras, (decimal)parcelas));
+
+    [Theory]
+    [InlineData(156.04, 303.00, 459.04, true)]     // o restante inteiro cabe
+    [InlineData(156.04, 303.01, 459.04, false)]    // um centavo a mais não
+    [InlineData(0, 459.04, 459.04, true)]
+    [InlineData(459.04, 0.01, 459.04, false)]      // já adiantou tudo
+    public void Adiantamento_cabe_se_o_ja_adiantado_mais_o_novo_nao_passa_do_total(double ja, double valor, double total, bool esperado) =>
+        Assert.Equal(esperado, FaturaRegras.AdiantamentoDentroDoTotal((decimal)ja, (decimal)valor, (decimal)total));
 }

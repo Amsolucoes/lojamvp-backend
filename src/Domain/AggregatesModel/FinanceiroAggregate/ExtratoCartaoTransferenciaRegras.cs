@@ -72,8 +72,8 @@ public static class ExtratoCartaoTransferenciaRegras
     private static string Dinheiro(decimal v) => "R$ " + v.ToString("N2", new CultureInfo("pt-BR"));
 
     // valorAbs: o valor do extrato. devido: o que falta pagar da fatura (compras - adiantado + parcelas que vencem no mês).
-    // totalCompras e jaAntecipado só importam para a antecipação.
-    public static string? ValidarPagamentoDeFatura(string? modo, decimal valorAbs, decimal devido, decimal totalCompras, decimal jaAntecipado, int? parcelas)
+    // totalDaFatura (compras + parcelas de financiamento do mês, como a tela mostra) e jaAntecipado só importam para a antecipação.
+    public static string? ValidarPagamentoDeFatura(string? modo, decimal valorAbs, decimal devido, decimal totalDaFatura, decimal jaAntecipado, int? parcelas)
     {
         if (modo is null || !Modos.Contains(modo)) return "Escolha como a fatura foi paga: total, parcelado, parte do valor ou antecipação.";
         if (valorAbs <= 0) return "O valor do extrato precisa ser maior que zero.";
@@ -90,7 +90,7 @@ public static class ExtratoCartaoTransferenciaRegras
                 if (valorAbs >= devido) return $"Para parcelar o resto, o valor do extrato ({Dinheiro(valorAbs)}) tem que ser menor que o total da fatura ({Dinheiro(devido)}): ele é a entrada.";
                 return parcelas is >= FaturaRegras.MinParcelasDoFinanciamento and <= FaturaRegras.MaxParcelasDoFinanciamento ? null : "Escolha entre 2 e 24 parcelas.";
             default:
-                return jaAntecipado + valorAbs <= totalCompras ? null : "O valor adiantado não pode ultrapassar o total da fatura.";
+                return FaturaRegras.AdiantamentoDentroDoTotal(jaAntecipado, valorAbs, totalDaFatura) ? null : "O valor adiantado não pode ultrapassar o total da fatura.";
         }
     }
 

@@ -41,8 +41,10 @@ public class AdicionarAntecipadoFaturaCommandHandler(IFaturasRepository faturas,
             await faturas.SalvarAsync();
         }
 
+        // O limite é o total que a tela da fatura mostra: compras do ciclo + parcelas de financiamento antigo que vencem no mês
+        var parcelasDoMes = (await faturas.ListarParcelasDoMesAsync(cartaoId, ano, mes)).Sum(p => p.Valor);
         var jaAntecipado = await faturas.SomarAntecipadosAsync(fatura.Id);
-        if (jaAntecipado + req.Valor > total)
+        if (!FaturaRegras.AdiantamentoDentroDoTotal(jaAntecipado, req.Valor, FaturaRegras.TotalDaFatura(total, parcelasDoMes)))
             return Resultado.Invalido("O valor adiantado não pode ultrapassar o total da fatura.");
 
         faturas.Adicionar(new PagamentoAntecipadoFatura

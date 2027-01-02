@@ -5,7 +5,8 @@ namespace LojaApi.Application.Financeiro;
 
 // Situação de uma fatura de cartão num mês, do jeito que o pagamento a enxerga: compras do ciclo, o que já foi adiantado e as parcelas de
 // financiamento antigo que vencem no mês. "Devido" é o que falta pagar (mesma conta do PagarFaturaCommandHandler).
-public sealed record SituacaoDaFatura(FaturaCartao? Fatura, DateTime Vencimento, decimal TotalCompras, decimal Antecipado, decimal ParcelasDoMes, decimal Devido);
+// TotalDaFatura é o total que a tela mostra (compras + todas as parcelas que vencem no mês): o limite do adiantamento.
+public sealed record SituacaoDaFatura(FaturaCartao? Fatura, DateTime Vencimento, decimal TotalCompras, decimal Antecipado, decimal ParcelasDoMes, decimal Devido, decimal TotalDaFatura);
 
 internal static class FaturaDoExtratoApoio
 {
@@ -17,7 +18,8 @@ internal static class FaturaDoExtratoApoio
         var fatura = await faturas.ObterFaturaPorReferenciaAsync(cartao.Id, new DateTime(ano, mes, 1, 0, 0, 0, DateTimeKind.Utc));
         var antecipado = fatura is null ? 0m : await faturas.SomarAntecipadosAsync(fatura.Id);
         var parcelas = (await faturas.ListarParcelasPendentesDoMesAsync(cartao.Id, ano, mes)).Sum(p => p.Valor);
-        return new SituacaoDaFatura(fatura, vencimento, totalCompras, antecipado, parcelas, totalCompras - antecipado + parcelas);
+        var todasAsParcelas = (await faturas.ListarParcelasDoMesAsync(cartao.Id, ano, mes)).Sum(p => p.Valor);
+        return new SituacaoDaFatura(fatura, vencimento, totalCompras, antecipado, parcelas, totalCompras - antecipado + parcelas, FaturaRegras.TotalDaFatura(totalCompras, todasAsParcelas));
     }
 
     public static string TextoDoStatus(string status) => status switch

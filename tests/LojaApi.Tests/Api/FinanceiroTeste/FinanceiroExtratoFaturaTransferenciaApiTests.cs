@@ -202,6 +202,21 @@ public class FinanceiroExtratoFaturaTransferenciaApiTests(ApiFixture api)
     }
 
     [FatoIntegracao]
+    public async Task Antecipacao_pelo_extrato_vai_ate_o_total_que_a_tela_mostra_com_a_parcela_de_financiamento_do_mes()
+    {
+        var (loja, conta, cartao) = await CenarioAsync();                                               // compras do ciclo de dez/2026: 488,23
+        await api.ParcelaDeFinanciamentoNoBancoAsync(loja.Id, conta, cartao, Utc(2026, 12, 14), 100m);   // total da tela: 588,23
+        var acima = await LinhaAsync(loja, conta, -588.24m, "Pix enviado - Mercado pago acima");
+        var exata = await LinhaAsync(loja, conta, -588.23m, "Pix enviado - Mercado pago exata");
+
+        Assert.Equal((400, "O valor adiantado não pode ultrapassar o total da fatura."), await Erro(loja.Painel.Post(PagarFatura(acima), new { cartaoId = cartao, ano = 2026, mes = 12, modo = "antecipado" })));
+        Assert.Equal(200, (await loja.Painel.Post(PagarFatura(exata), new { cartaoId = cartao, ano = 2026, mes = 12, modo = "antecipado" })).Codigo);
+
+        var fatura = (await api.FaturasDoCartaoNoBancoAsync(cartao)).Single();
+        Assert.Equal(588.23m, Assert.Single(await api.AntecipadosDaFaturaNoBancoAsync(fatura.Id)).Valor);
+    }
+
+    [FatoIntegracao]
     public async Task Antecipacao_nao_passa_do_total_da_fatura_nem_aceita_data_futura()
     {
         var (loja, conta, cartao) = await CenarioAsync();
