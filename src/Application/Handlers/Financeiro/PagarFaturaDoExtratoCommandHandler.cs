@@ -32,7 +32,7 @@ public class PagarFaturaDoExtratoCommandHandler(IExtratoRepository extrato, ICar
             return Resultado.Invalido($"Esta fatura já está {FaturaDoExtratoApoio.TextoDoStatus(existente.Status)}. Desfaça o pagamento dela em Cartões antes de ligar esta linha.");
 
         var valor = Math.Abs(linha.Valor);
-        erro = ValidarPagamentoDeFatura(req.Modo, valor, situacao.Devido, situacao.TotalCompras, situacao.Antecipado, req.TotalParcelas);
+        erro = ValidarPagamentoDeFatura(req.Modo, valor, situacao.Devido, situacao.TotalDaFatura, situacao.Antecipado, req.TotalParcelas);
         if (erro is not null) return Resultado.Invalido(erro);
 
         var dia = ExtratoApoio.DiaDaLinha(linha);

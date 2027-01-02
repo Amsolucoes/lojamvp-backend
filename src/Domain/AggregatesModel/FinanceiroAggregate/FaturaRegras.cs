@@ -26,6 +26,12 @@ public static class FaturaRegras
         return juros > 0 && modo != "total" ? "O juros só pode ser informado ao pagar o total da fatura." : null;
     }
 
+    // Total da fatura como a tela mostra: compras do ciclo + parcelas de financiamento antigo que vencem no mês
+    public static decimal TotalDaFatura(decimal comprasDoCiclo, decimal parcelasDoMes) => comprasDoCiclo + parcelasDoMes;
+
+    // Pagamento antecipado: o que já foi adiantado mais o novo valor não passa do total da fatura
+    public static bool AdiantamentoDentroDoTotal(decimal jaAntecipado, decimal valor, decimal totalDaFatura) => jaAntecipado + valor <= totalDaFatura;
+
     public static string AbreviacaoDoMes(int mes) => Meses[mes - 1];
 
     // "Descrição (absorvida no <motivo> de dd/MM/yyyy)": troca um sufixo de absorção anterior e respeita o limite da coluna (150)
