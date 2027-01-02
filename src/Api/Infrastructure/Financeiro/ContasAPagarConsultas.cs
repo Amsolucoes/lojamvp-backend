@@ -22,6 +22,13 @@ public class ContasAPagarConsultas(AppDbContext db) : IContasAPagarConsultas
           AND ((l.vencimento >= @Inicio AND l.vencimento < @Fim) OR (@Pela AND l.status = 'pago' AND l.pago_em >= @Inicio AND l.pago_em < @Fim))
         """, new { LojaId = lojaId, Inicio = inicio, Fim = fim, Pela = pelaDataDoPagamento });
 
+    public Task<List<AntecipadoNoPeriodoDto>> ListarAntecipadosNoPeriodoAsync(List<Guid> cartaoIds, DateTime inicio, DateTime fim) => ConsultarAsync<AntecipadoNoPeriodoDto>("""
+        SELECT a.id AS Id, f.cartao_credito_id AS CartaoCreditoId, a.conta_bancaria_id AS ContaBancariaId, a.valor AS Valor, a.data AS Data, a.observacao AS Observacao
+        FROM pagamentos_antecipados_fatura a
+        JOIN faturas_cartao f ON f.id = a.fatura_cartao_id
+        WHERE f.cartao_credito_id = ANY(@CartaoIds) AND a.data >= @Inicio AND a.data < @Fim
+        """, new { CartaoIds = cartaoIds.ToArray(), Inicio = inicio, Fim = fim });
+
     public Task<List<FaturaPagaDto>> ListarFaturasPagasNoPeriodoAsync(List<Guid> cartaoIds, DateTime inicio, DateTime fim) => ConsultarAsync<FaturaPagaDto>("""
         SELECT id AS Id, cartao_credito_id AS CartaoCreditoId, valor_pago AS ValorPago, total AS Total, vencimento AS Vencimento, pago_em AS PagoEm
         FROM faturas_cartao

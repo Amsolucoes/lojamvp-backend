@@ -120,7 +120,7 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
                 }
             }
 
-        // Pelo dia do pagamento, a fatura paga entra no mês em que foi paga (mesmo que o vencimento seja de outro mês)
+        // Pelo dia do pagamento, a fatura paga entra no mês em que foi paga (mesmo que o vencimento seja de outro mês) e os adiantamentos nos dias em que foram feitos
         if (pelaDataDoPagamento && incluirFaturasPagas && modo != "detalhado" && cartoes.Count > 0)
         {
             foreach (var f in await consultas.ListarFaturasPagasNoPeriodoAsync(cartoes.Select(c => c.Id).ToList(), inicioMes, fimMes))
@@ -129,6 +129,13 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
                 var valor = f.ValorPago > 0 ? f.ValorPago : f.Total;
                 if (valor > 0)
                     linhasCartao.Add((f.PagoEm, LinhaDeFatura(f.Id, cartao, valor, f.Vencimento, "pago", f.PagoEm, $"Fatura {cartao.Nome}")));
+            }
+
+            // Cada adiantamento de fatura é uma saída no dia em que foi feito (origem própria, só leitura); o valor pago da fatura depois já desconta os adiantamentos
+            foreach (var a in await consultas.ListarAntecipadosNoPeriodoAsync(cartoes.Select(c => c.Id).ToList(), inicioMes, fimMes))
+            {
+                var cartao = cartoes.First(c => c.Id == a.CartaoCreditoId);
+                linhasCartao.Add((a.Data, LinhaDeAntecipado(a, cartao)));
             }
         }
 
@@ -150,6 +157,26 @@ public class PagarUnificadoQueryHandler(IContasAPagarConsultas consultas, Correc
         totalParcelas = (int?)null,
         tags = Array.Empty<string>(),
         origem = "cartao_fatura",
+        cartaoId = cartao.Id,
+        cartaoNome = cartao.Nome,
+    };
+
+    // Adiantamento de fatura: uma saída já paga no dia do adiantamento; origem "cartao_antecipado" para o app não tratar como a fatura paga (sem desfazer/excluir fatura)
+    private static object LinhaDeAntecipado(AntecipadoNoPeriodoDto a, CartaoAtivoDto cartao) => new
+    {
+        id = a.Id,
+        descricao = $"Adiantamento · Fatura {cartao.Nome}",
+        observacao = a.Observacao,
+        categoriaNome = (string?)null,
+        contaBancariaId = a.ContaBancariaId,
+        valor = a.Valor,
+        vencimento = a.Data,
+        status = "pago",
+        pagoEm = (DateTime?)a.Data,
+        numeroParcela = (int?)null,
+        totalParcelas = (int?)null,
+        tags = Array.Empty<string>(),
+        origem = "cartao_antecipado",
         cartaoId = cartao.Id,
         cartaoNome = cartao.Nome,
     };
